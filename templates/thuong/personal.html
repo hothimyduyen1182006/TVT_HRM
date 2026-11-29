@@ -39,7 +39,7 @@
           <td class="bp-money">{{ row.tong_thuong|money }}</td>
           <td><span class="bp-status {{ row.trang_thai }}">{{ row.get_trang_thai_display }}</span></td>
           <td>{% if row.ngay_duyet and row.trang_thai != 'cho_duyet' and row.trang_thai != 'ban_nhap' %}{{ row.ngay_duyet|date:'d/m/Y' }}{% else %}<span class="bp-no-data" aria-label="Chưa duyệt" title="Chưa duyệt"></span>{% endif %}</td>
-          <td><a class="bp-detail-link" href="{% url 'thuong:detail' row.nguoi_dung.employee.pk row.nam row.thang %}">Xem chi tiết</a></td>
+          <td><a class="bp-detail-link" href="{% url 'thuong:detail' row.nguoi_dung.pk row.nam row.thang %}">Xem chi tiết</a></td>
         </tr>
         {% empty %}<tr><td colspan="10" class="bp-empty">Không tìm thấy dữ liệu thưởng phù hợp</td></tr>{% endfor %}
       </tbody>

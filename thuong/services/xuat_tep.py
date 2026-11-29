@@ -21,7 +21,7 @@ def tao_tep_thuong(cac_bang, nam, thang):
     writer = csv.writer(output)
     writer.writerow(CAC_COT)
     for bang in cac_bang:
-        nhan_vien = bang.nguoi_dung.employee
+        nhan_vien = bang.nguoi_dung
         ngay_duyet = ''
         if bang.ngay_duyet and bang.trang_thai in ('da_duyet', 'tu_choi'):
             ngay_duyet = template_localtime(bang.ngay_duyet).strftime('%d/%m/%Y')

@@ -42,14 +42,14 @@
         {% for row in history %}
         <tr>
           <td data-label="STT">{{ forloop.counter }}</td>
-          <td data-label="Nhân viên" class="fw-semibold">{{ row.bang_thuong.nguoi_dung.employee.ho_va_ten }}</td>
+          <td data-label="Nhân viên" class="fw-semibold">{{ row.bang_thuong.nguoi_dung.ho_va_ten }}</td>
           <td data-label="Kỳ">{{ row.bang_thuong.thang|stringformat:'02d' }}/{{ row.bang_thuong.nam }}</td>
           <td data-label="Khoản thưởng" class="fw-semibold">{{ row.ten }}</td>
           <td data-label="Lý do đề xuất" class="history-reason">{{ row.ly_do }}</td>
           <td data-label="Số tiền" class="history-amount">{{ row.so_tien|money }}</td>
           <td data-label="Ngày đề xuất">{{ row.thoi_gian_de_xuat|date:'d/m/Y' }}</td>
           <td data-label="Trạng thái"><span class="history-status {{ row.bang_thuong.trang_thai }}">{{ row.bang_thuong.get_trang_thai_display }}</span></td>
-          <td class="text-end"><a class="history-link" href="{% url 'thuong:detail' row.bang_thuong.nguoi_dung.employee.pk row.bang_thuong.nam row.bang_thuong.thang %}">Chi tiết →</a></td>
+          <td class="text-end"><a class="history-link" href="{% url 'thuong:detail' row.bang_thuong.nguoi_dung.pk row.bang_thuong.nam row.bang_thuong.thang %}">Chi tiết →</a></td>
         </tr>
         {% empty %}<tr><td colspan="9" class="text-center text-secondary py-4">Chưa có đề xuất nào.</td></tr>{% endfor %}
       </tbody>

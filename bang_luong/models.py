@@ -41,7 +41,7 @@ class Luong(models.Model):
         if not self.tong_hop_id or not self.tong_thuong_id:
             raise ValidationError('Phiếu lương cần liên kết tổng hợp công và bảng thưởng.')
         summary, bonus = self.tong_hop, self.tong_thuong
-        if (summary.nhan_vien_id, summary.nam, summary.thang) != (bonus.nguoi_dung.employee.pk, bonus.nam, bonus.thang):
+        if (summary.nhan_vien_id, summary.nam, summary.thang) != (bonus.nguoi_dung_id, bonus.nam, bonus.thang):
             raise ValidationError('Công và thưởng phải thuộc cùng nhân viên và tháng/năm.')
 
     def save(self, *args, **kwargs):

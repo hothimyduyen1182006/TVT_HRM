@@ -10,8 +10,8 @@ class Thuong(models.Model):
                 ('da_duyet', 'Đã duyệt'), ('tu_choi', 'Từ chối')]
 
     ma_thuong = models.CharField(primary_key=True, max_length=25, editable=False)
-    nguoi_dung = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT,
-                                   related_name='bang_thuong', db_column='nguoi_dung')
+    nguoi_dung = models.ForeignKey('employees.NhanVien', on_delete=models.PROTECT,
+                                  related_name='bang_thuong', db_column='nguoi_dung')
     thang = models.IntegerField(validators=[MinValueValidator(1), MaxValueValidator(12)])
     nam = models.IntegerField(validators=[MinValueValidator(2000), MaxValueValidator(2100)])
     thuong_chuyen_can = models.DecimalField(max_digits=12, decimal_places=0, default=0)
@@ -28,13 +28,13 @@ class Thuong(models.Model):
 
     def save(self, force_insert=False, force_update=False, using=None, update_fields=None):
         if not self.ma_thuong:
-            self.ma_thuong = f'MT{self.nam - 2000:02d}{self.thang:02d}-{self.nguoi_dung_id:03d}'
+            self.ma_thuong = f'MT{self.nam - 2000:02d}{self.thang:02d}-{self.nguoi_dung.nguoi_dung_id:03d}'
             force_insert = True
         super().save(force_insert, force_update, using, update_fields)
 
     class Meta:
         db_table = 'Thuong'
-        ordering = ['nguoi_dung__employee__ma_ho_so', '-nam', '-thang']
+        ordering = ['nguoi_dung__ma_ho_so', '-nam', '-thang']
         constraints = [
             models.UniqueConstraint(fields=['nguoi_dung', 'nam', 'thang'], name='thuong_moi_nguoi_mot_ky'),
             models.CheckConstraint(check=Q(thang__gte=1, thang__lte=12, nam__gte=2000, nam__lte=2100), name='thuong_ky_hop_le'),

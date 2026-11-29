@@ -20,18 +20,11 @@ from .services.hien_thi import (
 from .services import quy_trinh
 from .services.xuat_tep import tao_tep_thuong
 
-
+# Phản hồi khi thiếu quyền truy cập
 def trang_tu_choi_truy_cap(request):
     return render(request, 'thuong/access_denied.html', status=403)
 
-
-def bang_thuong_quan_ly(nguoi_dung):
-    cac_bang = bang_thuong_trong_pham_vi(nguoi_dung)
-    if co_vai_tro(nguoi_dung, GIAM_DOC):
-        cac_bang = cac_bang.exclude(trang_thai='ban_nhap')
-    return cac_bang
-
-
+# Danh sách và chi tiết bảng thưởng
 @login_required
 def danh_sach_thuong(request):
     if not co_vai_tro(request.user, NHAN_SU, GIAM_DOC, TRUONG_PHONG):
@@ -78,7 +71,7 @@ def danh_sach_thuong_ca_nhan(request):
     if nhan_vien is None and not co_vai_tro(request.user, NHAN_SU, GIAM_DOC, TRUONG_PHONG):
         return trang_tu_choi_truy_cap(request)
     form = FormLocThuongCaNhan(request.GET)
-    tat_ca = Thuong.objects.select_related('nguoi_dung__employee__phong_ban').filter(nguoi_dung=request.user)
+    tat_ca = Thuong.objects.select_related('nguoi_dung__phong_ban').filter(nguoi_dung=nhan_vien)
     ky = form.cleaned_data if form.is_valid() else {}
     cac_bang = loc_bang_thuong(tat_ca, ky).order_by('-nam', '-thang')
     da_duyet = tat_ca.filter(trang_thai='da_duyet')
@@ -106,8 +99,8 @@ def danh_sach_thuong_ca_nhan(request):
 def chi_tiet_thuong(request, nhan_vien_id, nam, thang):
     if NhanVien.objects.filter(pk=nhan_vien_id).exists() and not nhan_vien_duoc_hien_thi(request.user).filter(pk=nhan_vien_id).exists():
         return trang_tu_choi_truy_cap(request)
-    bang = get_object_or_404(bang_thuong_trong_pham_vi(request.user), nguoi_dung__employee__pk=nhan_vien_id, nam=nam, thang=thang)
-    if bang.nguoi_dung.employee.nguoi_dung_id != request.user.pk and co_vai_tro(request.user, GIAM_DOC) and not co_vai_tro(request.user, NHAN_SU) and bang.trang_thai == 'ban_nhap':
+    bang = get_object_or_404(bang_thuong_trong_pham_vi(request.user), nguoi_dung_id=nhan_vien_id, nam=nam, thang=thang)
+    if bang.nguoi_dung.nguoi_dung_id != request.user.pk and co_vai_tro(request.user, GIAM_DOC) and not co_vai_tro(request.user, NHAN_SU) and bang.trang_thai == 'ban_nhap':
         return trang_tu_choi_truy_cap(request)
     cac_khoan = cac_khoan_hien_thi(bang)
     for khoan in cac_khoan:
@@ -116,6 +109,14 @@ def chi_tiet_thuong(request, nhan_vien_id, nam, thang):
     return render(request, 'thuong/detail.html', {'row': bang, 'cac_khoan': cac_khoan})
 
 
+def bang_thuong_quan_ly(nguoi_dung):
+    cac_bang = bang_thuong_trong_pham_vi(nguoi_dung)
+    if co_vai_tro(nguoi_dung, GIAM_DOC):
+        cac_bang = cac_bang.exclude(trang_thai='ban_nhap')
+    return cac_bang
+
+
+# Thêm, sửa và xóa đề xuất thưởng
 @login_required
 def de_xuat_thuong_khac(request):
     if not co_vai_tro(request.user, NHAN_SU, TRUONG_PHONG):
@@ -131,7 +132,7 @@ def de_xuat_thuong_khac(request):
             messages.success(request, 'Đã thêm đề xuất thưởng khác vào Bản nháp.')
             if co_vai_tro(request.user, NHAN_SU):
                 return redirect(f"{reverse('thuong:list')}?thang={bang.thang}&nam={bang.nam}")
-            return redirect('thuong:detail', bang.nguoi_dung.employee.pk, bang.nam, bang.thang)
+            return redirect('thuong:detail', bang.nguoi_dung_id, bang.nam, bang.thang)
     return render(request, 'thuong/propose.html', {'form': form, 'history': lich_su_de_xuat(request.user)})
 
 
@@ -142,7 +143,7 @@ def sua_de_xuat_thuong(request, bonus_id):
     de_xuat = get_object_or_404(lich_su_de_xuat_trong_pham_vi(request.user), pk=bonus_id)
     bang = de_xuat.bang_thuong
     form = FormDeXuatThuong(request.user, request.POST or None, initial={
-        'thang': bang.thang, 'nam': bang.nam, 'nhan_vien': bang.nguoi_dung.employee.pk,
+        'thang': bang.thang, 'nam': bang.nam, 'nhan_vien': bang.nguoi_dung_id,
         'ten': de_xuat.ten, 'so_tien': de_xuat.so_tien, 'ly_do': de_xuat.ly_do})
     for cot in ['thang', 'nam', 'nhan_vien']:
         form.fields[cot].disabled = True
@@ -153,7 +154,7 @@ def sua_de_xuat_thuong(request, bonus_id):
             form.add_error(None, loi)
         else:
             messages.success(request, 'Đã cập nhật khoản thưởng khác trong bản nháp.')
-            return redirect('thuong:detail', bang.nguoi_dung.employee.pk, bang.nam, bang.thang)
+            return redirect('thuong:detail', bang.nguoi_dung_id, bang.nam, bang.thang)
     return render(request, 'thuong/propose.html', {'form': form, 'history': lich_su_de_xuat(request.user), 'dang_sua_bi_tu_choi': True})
 
 
@@ -170,9 +171,10 @@ def xoa_de_xuat_thuong(request, bonus_id):
         messages.error(request, '; '.join(loi.messages))
     else:
         messages.success(request, 'Đã xóa khoản thưởng chưa được Giám đốc duyệt.')
-    return redirect('thuong:detail', bang.nguoi_dung.employee.pk, bang.nam, bang.thang)
+    return redirect('thuong:detail', bang.nguoi_dung_id, bang.nam, bang.thang)
 
 
+# Gửi duyệt, duyệt và từ chối bảng thưởng
 @login_required
 @require_POST
 def gui_duyet_thuong(request, nam, thang):
@@ -220,6 +222,7 @@ def xu_ly_bang_da_chon(request, nam, thang, gui_duyet=False):
     return redirect(url)
 
 
+# Xuất bảng thưởng
 @login_required
 @require_POST
 def xuat_bang_thuong(request):
@@ -235,3 +238,5 @@ def xuat_bang_thuong(request):
         messages.error(request, 'Không có bảng thưởng khớp với bộ lọc để xuất.')
         return redirect('thuong:list')
     return tao_tep_thuong(cac_bang, du_lieu['nam'], du_lieu['thang'])
+
+

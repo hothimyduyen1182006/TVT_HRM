@@ -14,7 +14,11 @@ from nhan_vien.access import GIAM_DOC, NHAN_SU, co_vai_tro, nhan_vien_duoc_hien_
 def phieu_luong_ca_nhan(user):
     return Luong.objects.select_related(
         'tong_hop__nhan_vien__phong_ban', 'tong_thuong',
-    ).filter(tong_hop__nhan_vien__nguoi_dung=user, tong_thuong__trang_thai='da_duyet')
+    ).filter(
+        tong_hop__nhan_vien__nguoi_dung=user,
+        tong_thuong__trang_thai='da_duyet',
+        trang_thai='Da_duyet',
+    )
 
 
 def du_lieu_phieu_luong(phieu):

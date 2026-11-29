@@ -75,7 +75,7 @@ def _tinh_phieu_luong(cong):
     # Lấy bảng thưởng đã duyệt
     try:
         thuong = Thuong.objects.get(
-            nguoi_dung=nhan_vien.nguoi_dung,
+            nguoi_dung=nhan_vien,
             nam=cong.nam,
             thang=cong.thang,
             trang_thai='da_duyet'

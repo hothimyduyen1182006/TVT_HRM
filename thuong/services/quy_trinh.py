@@ -14,10 +14,11 @@ from .hien_thi import bang_thuong_trong_pham_vi
 from .tinh_toan import tinh_thuong_tu_dong
 
 
+# Đồng bộ thưởng tự động
 @transaction.atomic
 def dong_bo_thuong_tu_dong(nhan_vien, thang, nam):
     NhanVien.objects.select_for_update().get(pk=nhan_vien.pk)
-    bang, _ = Thuong.objects.select_for_update().get_or_create(nguoi_dung=nhan_vien.nguoi_dung, thang=thang, nam=nam)
+    bang, _ = Thuong.objects.select_for_update().get_or_create(nguoi_dung=nhan_vien, thang=thang, nam=nam)
     if bang.trang_thai in ['cho_duyet', 'da_duyet']:
         return bang
     cac_khoan, loi = tinh_thuong_tu_dong(nhan_vien, thang, nam)
@@ -38,36 +39,21 @@ def dong_bo_thuong_tu_dong(nhan_vien, thang, nam):
     return bang
 
 
-def luu_bang_thuong(bang):
-    bang.tong_thuong = bang.thuong_chuyen_can + bang.thuong_tham_nien + bang.thuong_khac
-    bang.full_clean()
-    bang.save()
-
-
-def gui_duyet_bang(bang):
-    if bang.trang_thai not in ['ban_nhap', 'tu_choi'] or not bang.ly_do_chuyen_can or not bang.ly_do_tham_nien:
-        raise ValidationError('Chỉ gửi bảng thưởng khi có đủ căn cứ thâm niên và chuyên cần.')
-    bang.trang_thai = 'cho_duyet'
-    bang.nguoi_duyet = bang.ngay_duyet = None
-    bang.ly_do_tu_choi = ''
-    luu_bang_thuong(bang)
-
-
+# Thêm, sửa và xóa đề xuất thưởng
 @transaction.atomic
-def duyet_bang(bang, nguoi_dung, tu_choi=False, ly_do=''):
-    if bang.trang_thai != 'cho_duyet':
-        raise ValidationError('Chỉ xử lý bảng thưởng đang Chờ duyệt.')
-    bang.trang_thai = 'tu_choi' if tu_choi else 'da_duyet'
-    bang.nguoi_duyet, bang.ngay_duyet = nguoi_dung, timezone.now()
-    bang.ly_do_tu_choi = ly_do.strip() if tu_choi else ''
-    luu_bang_thuong(bang)
+def tao_de_xuat_thuong(nguoi_dung, du_lieu):
+    bang, _ = Thuong.objects.get_or_create(nguoi_dung=du_lieu['nhan_vien'], thang=du_lieu['thang'], nam=du_lieu['nam'])
+    de_xuat = DeXuatThuong(bang_thuong=bang)
+    cap_nhat_de_xuat_tu_form(de_xuat, du_lieu, nguoi_dung)
+    return bang
 
 
-def cap_nhat_thuong_khac(bang):
-    bang.thuong_khac = bang.de_xuat.aggregate(tong=Sum('so_tien'))['tong'] or Decimal(0)
-    bang.trang_thai, bang.ly_do_tu_choi = 'ban_nhap', ''
-    bang.nguoi_duyet = bang.ngay_duyet = None
-    luu_bang_thuong(bang)
+def cap_nhat_de_xuat_tu_form(de_xuat, du_lieu, nguoi_dung):
+    for cot in ['ten', 'so_tien', 'ly_do']:
+        setattr(de_xuat, cot, du_lieu[cot])
+    de_xuat.nguoi_de_xuat = nguoi_dung
+    de_xuat.thoi_gian_de_xuat = timezone.now()
+    luu_de_xuat(de_xuat)
 
 
 @transaction.atomic
@@ -91,19 +77,14 @@ def xoa_de_xuat(de_xuat):
     cap_nhat_thuong_khac(bang)
 
 
-def cap_nhat_de_xuat_tu_form(de_xuat, du_lieu, nguoi_dung):
-    for cot in ['ten', 'so_tien', 'ly_do']:
-        setattr(de_xuat, cot, du_lieu[cot])
-    de_xuat.nguoi_de_xuat = nguoi_dung
-    de_xuat.thoi_gian_de_xuat = timezone.now()
-    luu_de_xuat(de_xuat)
+def cap_nhat_thuong_khac(bang):
+    bang.thuong_khac = bang.de_xuat.aggregate(tong=Sum('so_tien'))['tong'] or Decimal(0)
+    bang.trang_thai, bang.ly_do_tu_choi = 'ban_nhap', ''
+    bang.nguoi_duyet = bang.ngay_duyet = None
+    luu_bang_thuong(bang)
 
 
-def ghi_lich_su(nguoi_dung, bang, noi_dung):
-    LogEntry.objects.log_action(user_id=nguoi_dung.pk, content_type_id=ContentType.objects.get_for_model(Thuong).pk,
-        object_id=str(bang.pk), object_repr=str(bang), action_flag=CHANGE, change_message=noi_dung)
-
-
+# Gửi duyệt, duyệt và từ chối bảng thưởng
 def duyet_cac_bang(nguoi_dung, ds, nam, thang, thao_tac, ly_do, gui_duyet=False):
     if gui_duyet:
         noi_dung_lich_su = 'Gửi duyệt thưởng.'
@@ -113,7 +94,7 @@ def duyet_cac_bang(nguoi_dung, ds, nam, thang, thao_tac, ly_do, gui_duyet=False)
         noi_dung_lich_su = 'Duyệt thưởng.'
     with transaction.atomic():
         cac_bang = list(bang_thuong_trong_pham_vi(nguoi_dung).select_for_update().filter(
-            nguoi_dung__employee__pk__in=ds, nam=nam, thang=thang,
+            nguoi_dung_id__in=ds, nam=nam, thang=thang,
             trang_thai__in=['ban_nhap', 'tu_choi'] if gui_duyet else ['cho_duyet']))
         if not cac_bang:
             raise ValidationError('Không có bảng thưởng hợp lệ trong số nhân viên đã chọn.')
@@ -126,9 +107,32 @@ def duyet_cac_bang(nguoi_dung, ds, nam, thang, thao_tac, ly_do, gui_duyet=False)
     return cac_bang
 
 
+def gui_duyet_bang(bang):
+    if bang.trang_thai not in ['ban_nhap', 'tu_choi'] or not bang.ly_do_chuyen_can or not bang.ly_do_tham_nien:
+        raise ValidationError('Chỉ gửi bảng thưởng khi có đủ căn cứ thâm niên và chuyên cần.')
+    bang.trang_thai = 'cho_duyet'
+    bang.nguoi_duyet = bang.ngay_duyet = None
+    bang.ly_do_tu_choi = ''
+    luu_bang_thuong(bang)
+
+
 @transaction.atomic
-def tao_de_xuat_thuong(nguoi_dung, du_lieu):
-    bang, _ = Thuong.objects.get_or_create(nguoi_dung=du_lieu['nhan_vien'].nguoi_dung, thang=du_lieu['thang'], nam=du_lieu['nam'])
-    de_xuat = DeXuatThuong(bang_thuong=bang)
-    cap_nhat_de_xuat_tu_form(de_xuat, du_lieu, nguoi_dung)
-    return bang
+def duyet_bang(bang, nguoi_dung, tu_choi=False, ly_do=''):
+    if bang.trang_thai != 'cho_duyet':
+        raise ValidationError('Chỉ xử lý bảng thưởng đang Chờ duyệt.')
+    bang.trang_thai = 'tu_choi' if tu_choi else 'da_duyet'
+    bang.nguoi_duyet, bang.ngay_duyet = nguoi_dung, timezone.now()
+    bang.ly_do_tu_choi = ly_do.strip() if tu_choi else ''
+    luu_bang_thuong(bang)
+
+
+def ghi_lich_su(nguoi_dung, bang, noi_dung):
+    LogEntry.objects.log_action(user_id=nguoi_dung.pk, content_type_id=ContentType.objects.get_for_model(Thuong).pk,
+        object_id=str(bang.pk), object_repr=str(bang), action_flag=CHANGE, change_message=noi_dung)
+
+
+# Tính tổng tiền và lưu bảng thưởng
+def luu_bang_thuong(bang):
+    bang.tong_thuong = bang.thuong_chuyen_can + bang.thuong_tham_nien + bang.thuong_khac
+    bang.full_clean()
+    bang.save()

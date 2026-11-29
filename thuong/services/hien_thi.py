@@ -5,6 +5,25 @@ from nhan_vien.access import nhan_vien_duoc_hien_thi
 from ..models import DeXuatThuong, Thuong
 
 
+# Danh sách bảng thưởng
+def bang_thuong_trong_pham_vi(nguoi_dung):
+    return Thuong.objects.select_related('nguoi_dung__phong_ban', 'nguoi_duyet').filter(
+        nguoi_dung__in=nhan_vien_duoc_hien_thi(nguoi_dung))
+
+
+def loc_bang_thuong(cac_bang, du_lieu):
+    for cot in ['thang', 'nam', 'trang_thai']:
+        if du_lieu.get(cot):
+            cac_bang = cac_bang.filter(**{cot: du_lieu[cot]})
+    if du_lieu.get('phong_ban'):
+        cac_bang = cac_bang.filter(nguoi_dung__phong_ban=du_lieu['phong_ban'])
+    if du_lieu.get('tu_khoa'):
+        cac_bang = cac_bang.filter(Q(nguoi_dung__ho_va_ten__icontains=du_lieu['tu_khoa'])
+                                  | Q(nguoi_dung__ma_ho_so__icontains=du_lieu['tu_khoa']))
+    return cac_bang
+
+
+# Chi tiết bảng thưởng
 def cac_khoan_hien_thi(bang):
     ket_qua = []
     for loai, ten, tien, ly_do in [
@@ -22,30 +41,14 @@ def cac_khoan_hien_thi(bang):
     return ket_qua
 
 
-def bang_thuong_trong_pham_vi(nguoi_dung):
-    return Thuong.objects.select_related('nguoi_dung__employee__phong_ban', 'nguoi_duyet').filter(
-        nguoi_dung__employee__in=nhan_vien_duoc_hien_thi(nguoi_dung))
-
-
-def loc_bang_thuong(cac_bang, du_lieu):
-    for cot in ['thang', 'nam', 'trang_thai']:
-        if du_lieu.get(cot):
-            cac_bang = cac_bang.filter(**{cot: du_lieu[cot]})
-    if du_lieu.get('phong_ban'):
-        cac_bang = cac_bang.filter(nguoi_dung__employee__phong_ban=du_lieu['phong_ban'])
-    if du_lieu.get('tu_khoa'):
-        cac_bang = cac_bang.filter(Q(nguoi_dung__employee__ho_va_ten__icontains=du_lieu['tu_khoa'])
-                                  | Q(nguoi_dung__employee__ma_ho_so__icontains=du_lieu['tu_khoa']))
-    return cac_bang
-
-
+# Lịch sử và phạm vi đề xuất
 def lich_su_de_xuat(nguoi_dung):
-    return DeXuatThuong.objects.select_related('bang_thuong__nguoi_dung__employee__phong_ban').filter(
-        bang_thuong__nguoi_dung__employee__in=nhan_vien_duoc_hien_thi(nguoi_dung), nguoi_de_xuat=nguoi_dung
+    return DeXuatThuong.objects.select_related('bang_thuong__nguoi_dung__phong_ban').filter(
+        bang_thuong__nguoi_dung__in=nhan_vien_duoc_hien_thi(nguoi_dung), nguoi_de_xuat=nguoi_dung
     ).order_by('-thoi_gian_de_xuat', '-pk')
 
 
 def lich_su_de_xuat_trong_pham_vi(nguoi_dung):
     return DeXuatThuong.objects.select_related('bang_thuong').filter(
-        bang_thuong__nguoi_dung__employee__in=nhan_vien_duoc_hien_thi(nguoi_dung),
+        bang_thuong__nguoi_dung__in=nhan_vien_duoc_hien_thi(nguoi_dung),
         bang_thuong__trang_thai__in=['ban_nhap', 'tu_choi'])
