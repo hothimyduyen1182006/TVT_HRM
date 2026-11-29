@@ -686,14 +686,11 @@
 }
 
 .tvt-clock {
+  display: block;
+  width: 100%;
+  height: clamp(86px, 10vw, 134px);
   margin: 4px 0 12px;
-  color: #2459b1;
-  font-size: clamp(72px, 8vw, 112px);
-  font-variant-numeric: tabular-nums;
-  font-weight: 750;
-  letter-spacing: 1px;
-  text-align: center;
-  text-shadow: 0 3px 14px #2459b11b;
+  border: 0;
 }
 
 .tvt-status-strip {
@@ -836,7 +833,7 @@
   }
 
   .tvt-checkin-main .tvt-clock {
-    font-size: 58px;
+    height: 70px;
   }
 
   .tvt-checkin-footnote span {

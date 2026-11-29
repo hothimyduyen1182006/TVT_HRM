@@ -1,6 +1,6 @@
 {% extends 'base.html' %}
 {% load static %}
-{% block extra_head %}<link rel="stylesheet" href="{% static 'bang_cong/css/bang_cong.css' %}?v=20261120-attendance-status">{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'bang_cong/css/bang_cong.css' %}?v=20261129-clock">{% endblock %}
 {% block record_scope %}{% if not clock_page %}{% include 'includes/record_scope.html' with module='attendance' personal=True month_query=tham_so_ky %}{% endif %}{% endblock %}
 {% block title %}{% if clock_page %}{% if trang_thai_trang == 'dang_trong_ca' %}Check-out{% else %}Check-in{% endif %} · TVT{% else %}Chấm công {{ nhan_vien.ho_va_ten }} · TVT{% endif %}{% endblock %}
 {% block content %}<div class="attendance-shell">
@@ -26,14 +26,14 @@
           <p class="tvt-greeting">Cảm ơn {{ nhan_vien.ho_va_ten }} đã làm việc hết mình hôm nay! </p>
           <p class="tvt-encouragement">Hẹn gặp lại bạn vào ngày mai.</p>
           <div class="tvt-day-date">{{ hom_nay|date:'d/m/Y' }}</div>
-          <div class="tvt-clock" data-clock>--:--:--</div>
+          <iframe class="tvt-clock" src="{% url 'bang_cong:dong-ho' %}" title="Giờ hiện tại"></iframe>
           <div class="tvt-status-strip tvt-status-complete"><span></span>Đã hoàn thành ca làm việc</div>
           <button class="tvt-punch-button tvt-complete-button" type="button" disabled>Đã Check-out</button>
         {% elif trang_thai_trang == 'dang_trong_ca' %}
           <h1 class="tvt-main-title">KẾT THÚC NGÀY LÀM VIỆC</h1>
           <p class="tvt-greeting">Cảm ơn {{ nhan_vien.ho_va_ten }} đã làm việc hết mình hôm nay!</p>
           <p class="tvt-encouragement">Hãy Check-out khi bạn kết thúc công việc nhé!</p>
-          <div class="tvt-clock" data-clock>--:--:--</div>
+          <iframe class="tvt-clock" src="{% url 'bang_cong:dong-ho' %}" title="Giờ hiện tại"></iframe>
           {% if co_the_ket_thuc_ca %}<form method="post" action="{% url 'bang_cong:cham-cong' %}" class="tvt-punch-form">{% csrf_token %}<button class="tvt-punch-button tvt-checkout-button" name="action" value="out" type="submit">CHECK-OUT</button></form>{% else %}<button class="tvt-punch-button tvt-complete-button" type="button" disabled>CHECK-OUT</button>{% endif %}
           <div class="tvt-shift-caption">Ca làm việc: {{ gio_bat_dau|time:'H:i' }} – {{ gio_ket_thuc|time:'H:i' }}</div>
         {% else %}
@@ -41,7 +41,7 @@
           <p class="tvt-greeting">Chào {{ nhan_vien.ho_va_ten }} 👋</p>
           <p class="tvt-encouragement">Chúc bạn một ngày làm việc hiệu quả! Hãy Check-in để bắt đầu nhé!</p>
           <div class="tvt-day-date">{{ hom_nay|date:'d/m/Y' }}</div>
-          <div class="tvt-clock" data-clock>--:--:--</div>
+          <iframe class="tvt-clock" src="{% url 'bang_cong:dong-ho' %}" title="Giờ hiện tại"></iframe>
           {% if co_the_vao_ca %}<form method="post" action="{% url 'bang_cong:cham-cong' %}" class="tvt-punch-form">{% csrf_token %}<button class="tvt-punch-button tvt-checkin-button" name="action" value="in" type="submit">CHECK-IN</button></form>{% else %}<button class="tvt-punch-button tvt-complete-button" type="button" disabled>CHECK-IN</button>{% endif %}
           <div class="tvt-shift-caption">Ca làm việc: {{ gio_bat_dau|time:'H:i' }} – {{ gio_ket_thuc|time:'H:i' }}</div>
         {% endif %}
@@ -51,7 +51,6 @@
   {% endif %}
   <div class="tvt-checkin-footnote"><span>THỜI GIAN HỆ THỐNG</span><span>ASIA/HO_CHI_MINH · TVT HRM</span></div>
 </section>
-<script src="{% static 'bang_cong/js/bang_cong.js' %}?v=20261116-app-structure" defer></script>
 {% else %}
 
 {% if ca_nhan %}

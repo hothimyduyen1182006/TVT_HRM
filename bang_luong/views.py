@@ -1,7 +1,7 @@
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied, ValidationError
-from django.db.models import F
+from django.db.models import F, Q
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
@@ -31,8 +31,8 @@ def _bang_luong_trong_pham_vi(user):
     nhan_vien = nhan_vien_duoc_hien_thi(user)
 
     return Luong.objects.filter(
+        Q(tong_thuong__isnull=True) | Q(tong_thuong__trang_thai='da_duyet'),
         tong_hop__nhan_vien__in=nhan_vien,
-        tong_thuong__trang_thai='da_duyet',
     ).select_related(
         'tong_hop__nhan_vien__phong_ban',
         'tong_thuong',
@@ -130,7 +130,7 @@ def danh_sach_bang_luong(request):
         and not phieu_trong_ky.exclude(trang_thai='Cho_giam_doc_duyet').exists()
     )
 
-    return render(request, 'bang_luong/list.html', {
+    return render(request, 'bang_luong/danh_sach.html', {
         'form': form,
         'bang_luong': bang_luong,
         'co_quyen_tinh': co_quyen_tinh,
@@ -156,7 +156,7 @@ def luong_ca_nhan(request):
             tong_hop__nam=nam,
         )
 
-    return render(request, 'bang_luong/list.html', {
+    return render(request, 'bang_luong/danh_sach.html', {
         'form': form,
         'bang_luong': _them_cac_khoan_tong(bang_luong),
         'ca_nhan': True,

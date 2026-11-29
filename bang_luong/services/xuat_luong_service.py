@@ -5,6 +5,7 @@ import json
 from django.contrib.admin.models import CHANGE, LogEntry
 from django.contrib.contenttypes.models import ContentType
 from django.core.exceptions import PermissionDenied, ValidationError
+from django.db.models import Q
 from django.http import HttpResponse
 
 from bang_luong.models import Luong
@@ -15,8 +16,8 @@ def phieu_luong_ca_nhan(user):
     return Luong.objects.select_related(
         'tong_hop__nhan_vien__phong_ban', 'tong_thuong',
     ).filter(
+        Q(tong_thuong__isnull=True) | Q(tong_thuong__trang_thai='da_duyet'),
         tong_hop__nhan_vien__nguoi_dung=user,
-        tong_thuong__trang_thai='da_duyet',
         trang_thai='Da_duyet',
     )
 
@@ -52,8 +53,8 @@ def xuat_du_lieu_luong(actor, queryset, fmt, month, year, scope=None):
     if not co_vai_tro(actor, NHAN_SU, GIAM_DOC):
         raise PermissionDenied('Không có quyền xuất bảng lương.')
     phieu_luong = list(queryset.filter(
+        Q(tong_thuong__isnull=True) | Q(tong_thuong__trang_thai='da_duyet'),
         tong_hop__thang=month, tong_hop__nam=year,
-        tong_thuong__trang_thai='da_duyet',
         trang_thai__in=['Cho_giam_doc_duyet', 'Da_duyet'],
         tong_hop__nhan_vien__in=nhan_vien_duoc_hien_thi(actor),
     ).select_related('tong_hop__nhan_vien__phong_ban').order_by(

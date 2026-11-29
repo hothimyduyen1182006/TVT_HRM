@@ -27,18 +27,6 @@ def cham_cong_da_khoa(ban_ghi):
     )
 
 
-def du_lieu_cham_cong(ban_ghi):
-    """Chuyển bản ghi công thành dữ liệu dạng chuỗi dùng cho lịch sử."""
-    cac_truong = {
-        'pk': 'pk', 'employee_id': 'nhan_vien_id', 'date': 'ngay',
-        'check_in': 'gio_vao', 'check_out': 'gio_ra', 'status': 'trang_thai',
-        'work_hours': 'so_gio_lam', 'late_minutes': 'so_phut_tre',
-        'actual_units': 'cong_thuc_te', 'paid_leave_units': 'cong_nghi_co_luong',
-        'paid_units': 'tong_cong', 'overtime_hours': 'gio_tang_ca',
-    }
-    return {khoa: str(getattr(ban_ghi, truong)) for khoa, truong in cac_truong.items()}
-
-
 def cong_chuan_thang(nam, thang):
     """Trả về công chuẩn cố định của mọi tháng."""
     return CONG_CHUAN_THANG

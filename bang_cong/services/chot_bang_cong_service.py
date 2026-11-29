@@ -18,11 +18,11 @@ def ky_cong_da_khoa(nam, thang, ma_nhan_vien):
 
 
 @transaction.atomic
-def duyet_cong_nhan_vien(nguoi_thuc_hien, nhan_vien, ma_ky_cong):
-    """Kiểm tra và chốt bảng công của một nhân viên trong kỳ."""
+def duyet_cong_nhan_vien(nguoi_thuc_hien, nhan_vien, nam, thang):
+    """Chốt công theo tháng. Nếu có lỗi, mọi thay đổi trong hàm được hoàn tác."""
     yeu_cau_vai_tro(nguoi_thuc_hien, NHAN_SU)
-    ma_ky_cong = int(ma_ky_cong)
-    nam, thang = ma_ky_cong // 100, ma_ky_cong % 100
+
+    # Giữ khóa đến khi lưu xong để thao tác chấm công phải đợi.
     nhan_vien = NhanVien.objects.select_for_update().get(pk=nhan_vien.pk)
     if ky_cong_da_khoa(nam, thang, nhan_vien.pk):
         raise ValidationError('Bảng công nhân viên này đã được chốt.')
@@ -41,5 +41,6 @@ def duyet_cong_nhan_vien(nguoi_thuc_hien, nhan_vien, ma_ky_cong):
 
     from thuong.services.quy_trinh import dong_bo_thuong_tu_dong
 
+    # Đồng bộ bảng thưởng sau khi chốt công.
     dong_bo_thuong_tu_dong(nhan_vien, thang, nam)
     return ban_chot

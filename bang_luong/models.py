@@ -9,7 +9,7 @@ class Luong(models.Model):
         related_name='phieu_luong',
     )
     tong_thuong = models.OneToOneField(
-        'bonuses.Thuong', on_delete=models.PROTECT,
+        'bonuses.Thuong', on_delete=models.PROTECT, null=True, blank=True,
         related_name='phieu_luong',
     )
     luong_co_ban = models.DecimalField(max_digits=12, decimal_places=0)
@@ -38,8 +38,10 @@ class Luong(models.Model):
 
     def clean(self):
         super().clean()
-        if not self.tong_hop_id or not self.tong_thuong_id:
-            raise ValidationError('Phiếu lương cần liên kết tổng hợp công và bảng thưởng.')
+        if not self.tong_hop_id:
+            raise ValidationError('Phiếu lương cần liên kết tổng hợp công.')
+        if self.tong_thuong_id is None:
+            return
         summary, bonus = self.tong_hop, self.tong_thuong
         if (summary.nhan_vien_id, summary.nam, summary.thang) != (bonus.nguoi_dung_id, bonus.nam, bonus.thang):
             raise ValidationError('Công và thưởng phải thuộc cùng nhân viên và tháng/năm.')

@@ -46,6 +46,6 @@
     </table>
   </div>
   <div class="bp-total">Tổng thưởng đang hiển thị: {{ tong_tien|money }} ₫</div>
-  {% else %}<article class="bp-empty-slip"><div class="bp-empty-content">{% include 'bang_luong/empty_icon.html' %}<h2>CHƯA CÓ DỮ LIỆU BẢNG THƯỞNG</h2><p>Chưa có bảng thưởng cho Tháng {{ form.thang.value }}/{{ form.nam.value }}.<br>Vui lòng chọn kỳ thưởng khác hoặc kiểm tra lại sau.</p><div class="bp-empty-info">Bảng thưởng sẽ hiển thị khi kỳ được chọn có dữ liệu thưởng của bạn.</div></div></article>{% endif %}
+  {% else %}<article class="bp-empty-slip"><div class="bp-empty-content"><svg class="pr-document" viewBox="0 0 170 130" aria-hidden="true"><rect class="pr-document-box" width="170" height="130" rx="22"/><rect class="pr-document-paper" x="45" y="27" width="80" height="77" rx="12"/><path class="pr-document-top" d="M45 27h80v16H45z"/><path d="M58 59h54M58 75h54M58 90h36" stroke="#8b99ab" stroke-width="3"/></svg><h2>CHƯA CÓ DỮ LIỆU BẢNG THƯỞNG</h2><p>Chưa có bảng thưởng cho Tháng {{ form.thang.value }}/{{ form.nam.value }}.<br>Vui lòng chọn kỳ thưởng khác hoặc kiểm tra lại sau.</p><div class="bp-empty-info">Bảng thưởng sẽ hiển thị khi kỳ được chọn có dữ liệu thưởng của bạn.</div></div></article>{% endif %}
 </main>
 {% endblock %}

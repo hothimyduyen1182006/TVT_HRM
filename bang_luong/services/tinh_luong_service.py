@@ -4,6 +4,7 @@ from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import transaction
 
 from bang_cong.models import TongHopCong
+from bang_cong.services.cham_cong_service import GIO_CHUAN
 from bang_luong.models import Luong
 from nhan_vien.access import GIAM_DOC, NHAN_SU, co_vai_tro
 from thuong.models import Thuong
@@ -72,29 +73,40 @@ def _tinh_phieu_luong(cong):
     if cong.cong_chuan <= 0:
         raise ValidationError('Công chuẩn phải lớn hơn 0.')
 
-    # Lấy bảng thưởng đã duyệt
+    # Nhân viên có thể không có bảng thưởng trong kỳ.
     try:
         thuong = Thuong.objects.get(
             nguoi_dung=nhan_vien,
             nam=cong.nam,
             thang=cong.thang,
-            trang_thai='da_duyet'
         )
     except Thuong.DoesNotExist:
-        raise ValidationError('Nhân viên chưa có bảng thưởng đã duyệt.')
+        thuong = None
+
+    if thuong is not None and thuong.trang_thai != 'da_duyet':
+        raise ValidationError(
+            f'Bảng thưởng của {nhan_vien.ho_va_ten} '
+            f'tháng {cong.thang:02}/{cong.nam} chưa được duyệt.'
+        )
 
     # 1. Tính lương theo công
     luong_co_ban = _so_tien(nhan_vien.luong_co_ban)
     luong_theo_cong = luong_co_ban * _so_tien(cong.tong_cong) / _so_tien(cong.cong_chuan)
 
     # 2. Tính lương tăng ca
-    gio_ot = _so_tien(cong.tong_gio_tang_ca)
-    don_gia_ot = _so_tien(cai_dat.get('luong_gio_tang_ca', 0))
-    luong_tang_ca = gio_ot * don_gia_ot
+    luong_theo_gio_da_nhap = cai_dat.get('luong_gio_tang_ca')
+    if luong_theo_gio_da_nhap in (None, ''):
+        luong_theo_gio = luong_co_ban / (_so_tien(cong.cong_chuan) * GIO_CHUAN)
+    else:
+        luong_theo_gio = _so_tien(luong_theo_gio_da_nhap)
+    he_so_luong = Decimal('1')
+    if nhan_vien.chuc_vu:
+        he_so_luong = nhan_vien.chuc_vu.he_so_luong_chuc_vu
+    luong_tang_ca = luong_theo_gio * Decimal('1.5') * he_so_luong * cong.tong_gio_tang_ca
 
     # 3. Phụ cấp và thưởng
     phu_cap = _so_tien(cai_dat.get('phu_cap_an_trua', 0))
-    tong_thuong = _so_tien(thuong.tong_thuong)
+    tong_thuong = thuong.tong_thuong if thuong is not None else Decimal('0')
 
     # 4. Tổng thu nhập
     tong_thu_nhap = luong_theo_cong + luong_tang_ca + phu_cap + tong_thuong
@@ -152,7 +164,7 @@ def tinh_bang_luong(actor, nam, thang):
     so_phieu_da_tinh = 0
 
     with transaction.atomic():
-        for cong in bang_cong:
+        for cong in bang_cong.select_related('nhan_vien__chuc_vu'):
 
             # Không tính lại phiếu đã gửi hoặc đã duyệt
             if Luong.objects.filter(

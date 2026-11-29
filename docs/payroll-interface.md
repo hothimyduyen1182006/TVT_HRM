@@ -5,7 +5,7 @@
 ## Kế thừa và phạm vi
 
 Template cha thực tế là templates/base.html, Navbar dùng includes/navigation.html.
-bang_luong/base.html kế thừa cha, bổ sung CSS/JS riêng và chỉ thay nội dung block content.
+bang_luong/danh_sach.html kế thừa template chung, nạp CSS bảng lương và dùng HTML để mở bảng chọn định dạng xuất.
 Không sửa template cha, Navbar, CSS chung, model, migration hoặc công thức lương.
 
 ## Điều hướng
@@ -112,11 +112,9 @@ mẫu vào database dự án. Đã xuất thử PDF A4 một trang và kiểm tr
 - payroll/templatetags/payroll_display.py
 - payroll/static/bang_luong/payroll.css
 - payroll/static/bang_luong/payroll.js
-- templates/bang_luong/base.html
-- templates/bang_luong/list.html
+- templates/bang_luong/danh_sach.html
 - templates/bang_luong/personal.html
 - templates/bang_luong/detail.html
-- templates/bang_luong/empty_icon.html
 - payroll/tests.py
 - docs/payroll-interface.md
 
