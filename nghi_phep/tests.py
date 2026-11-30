@@ -123,12 +123,12 @@ class LeaveAccessTests(TestCase):
         for user in [self.people['employee'].user, self.people['manager'].user, self.unlinked]:
             self.client.force_login(user)
             with self.subTest(user=user.username):
-                url = self.url + f'?department={self.other_department.pk}'
+                url = self.url + f'?phong_ban={self.other_department.pk}'
                 for response in [self.client.get(url), self.post(url, {'ly_do': 'Thiếu ngày'})]:
                     self.assertEqual(response.status_code, 200)
                     self.assertFalse(response.context['cac_don'].exists())
                     self.assertNotContains(response, self.requests['outsider'].ly_do)
-                response = self.post(self.url + '?status=invalid', {'ly_do': 'Thiếu ngày'})
+                response = self.post(self.url + '?trang_thai=invalid', {'ly_do': 'Thiếu ngày'})
                 self.assertTrue(response.context['bo_loc'].errors)
                 self.assertNotContains(response, self.requests['outsider'].ly_do)
 
@@ -166,7 +166,7 @@ class LeaveAccessTests(TestCase):
 
     def test_invalid_filters_return_no_rows_on_get_and_post(self):
         self.client.force_login(self.people['hr'].user)
-        url = self.url + '?status=invalid'
+        url = self.url + '?trang_thai=invalid'
         for response in [self.client.get(url), self.post(url, {'view': 'manage'})]:
             self.assertTrue(response.context['bo_loc'].errors)
             self.assertFalse(response.context['cac_don'].exists())
@@ -178,18 +178,18 @@ class LeaveAccessTests(TestCase):
             own_url = reverse('nghi_phep:detail', args=[self.requests[name].pk])
             response = self.client.get(own_url)
             self.assertEqual(response.status_code, 200)
-            review_url = reverse('nghi_phep:review', args=[self.requests[name].pk, 'approve'])
+            review_url = reverse('nghi_phep:review', args=[self.requests[name].pk, 'duyet'])
             self.assertNotContains(response, f'action="{review_url}"')
             if name != 'employee':
                 teammate_url = reverse('nghi_phep:detail', args=[self.requests['teammate'].pk])
-                teammate_review = reverse('nghi_phep:review', args=[self.requests['teammate'].pk, 'approve'])
+                teammate_review = reverse('nghi_phep:review', args=[self.requests['teammate'].pk, 'duyet'])
                 self.assertContains(self.client.get(teammate_url), f'action="{teammate_review}"')
             other_url = reverse('nghi_phep:detail', args=[self.requests['outsider'].pk])
             self.assertEqual(self.client.get(other_url).status_code, 200 if name in ['hr', 'director'] else 404)
 
     def test_employee_cannot_review_even_own_request(self):
         self.client.force_login(self.people['employee'].user)
-        for action in ['approve', 'reject']:
+        for action in ['duyet', 'tu_choi']:
             url = reverse('nghi_phep:review', args=[self.requests['employee'].pk, action])
             self.assertEqual(self.post(url, {'ghi_chu_duyet': 'Đã xem xét'}).status_code, 403)
         self.requests['employee'].refresh_from_db()
@@ -200,7 +200,7 @@ class LeaveAccessTests(TestCase):
         for name in ['manager', 'hr', 'director']:
             self.client.force_login(self.people[name].user)
             item = self.requests[name]
-            for action in ['approve', 'reject']:
+            for action in ['duyet', 'tu_choi']:
                 with self.subTest(role=name, action=action):
                     url = reverse('nghi_phep:review', args=[item.pk, action])
             self.assertEqual(self.post(url, {'ghi_chu_duyet': 'Test'}).status_code, 403)
@@ -211,7 +211,7 @@ class LeaveAccessTests(TestCase):
 
     def test_manager_cannot_review_another_department_by_direct_url(self):
         self.client.force_login(self.people['manager'].user)
-        for action in ['approve', 'reject']:
+        for action in ['duyet', 'tu_choi']:
             url = reverse('nghi_phep:review', args=[self.requests['hr'].pk, action])
             self.assertEqual(self.post(url, {'ghi_chu_duyet': 'Đã xem xét'}).status_code, 404)
         self.requests['hr'].refresh_from_db()
@@ -225,7 +225,7 @@ class LeaveAccessTests(TestCase):
             item = DonNghiPhep.objects.create(nhan_vien=self.people['employee'],
                                               ngay_bat_dau=day, ngay_ket_thuc=day,
                                               ly_do='Nghỉ phép hợp lệ', huong_luong=True)
-            url = reverse('nghi_phep:review', args=[item.pk, 'approve'])
+            url = reverse('nghi_phep:review', args=[item.pk, 'duyet'])
             self.assertRedirects(self.post(url), reverse('nghi_phep:detail', args=[item.pk]))
             item.refresh_from_db()
             self.assertEqual(item.trang_thai, 'da_duyet')
@@ -238,7 +238,7 @@ class LeaveAccessTests(TestCase):
     def test_rejection_requires_reason_and_does_not_create_leave_day(self):
         self.client.force_login(self.people['manager'].user)
         item = self.requests['employee']
-        url = reverse('nghi_phep:review', args=[item.pk, 'reject'])
+        url = reverse('nghi_phep:review', args=[item.pk, 'tu_choi'])
         self.assertRedirects(self.post(url), reverse('nghi_phep:detail', args=[item.pk]))
         item.refresh_from_db()
         self.assertEqual(item.trang_thai, 'cho_duyet')
@@ -254,7 +254,7 @@ class LeaveAccessTests(TestCase):
         self.assertEqual(self.client.post(self.url, self.valid_data()).status_code, 403)
         self.assertEqual(DonNghiPhep.objects.count(), len(self.requests))
         self.client.force_login(self.people['hr'].user)
-        url = reverse('nghi_phep:review', args=[self.requests['employee'].pk, 'approve'])
+        url = reverse('nghi_phep:review', args=[self.requests['employee'].pk, 'duyet'])
         self.assertEqual(self.client.post(url).status_code, 403)
         self.requests['employee'].refresh_from_db()
         self.assertEqual(self.requests['employee'].trang_thai, 'cho_duyet')
@@ -262,7 +262,7 @@ class LeaveAccessTests(TestCase):
 
     def test_get_cannot_approve_or_reject(self):
         self.client.force_login(self.people['hr'].user)
-        for action in ['approve', 'reject']:
+        for action in ['duyet', 'tu_choi']:
             url = reverse('nghi_phep:review', args=[self.requests['employee'].pk, action])
             self.assertEqual(self.client.get(url).status_code, 405)
         self.requests['employee'].refresh_from_db()

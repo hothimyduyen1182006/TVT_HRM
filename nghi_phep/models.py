@@ -166,7 +166,6 @@ class DonNghiPhep(models.Model):
     def __str__(self):
         return f'Đơn nghỉ phép #{self.ma_don} - {self.nhan_vien}'
 
-
 #Lưu từng ngày nghỉ cụ thể thuộc một đơn nghỉ phép.
 #Dữ liệu này được sử dụng để theo dõi ngày nghỉ và tính công.
 class NgayNghi(models.Model):

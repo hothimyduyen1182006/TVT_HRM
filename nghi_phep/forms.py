@@ -63,21 +63,21 @@ class DonNghiPhepForm(forms.ModelForm):
 
 
 class LocDonNghiPhepForm(forms.Form):
-    """Các bộ lọc danh sách đơn; tên trường giữ nguyên để khớp URL và giao diện."""
-    q = forms.CharField(required=False, label='Từ khóa')
-    department = forms.IntegerField(required=False, widget=forms.Select(), label='Phòng ban')
-    status = forms.ChoiceField(
+    """Các bộ lọc danh sách đơn nghỉ phép."""
+    tu_khoa = forms.CharField(required=False, label='Từ khóa')
+    phong_ban = forms.IntegerField(required=False, widget=forms.Select(), label='Phòng ban')
+    trang_thai = forms.ChoiceField(
         required=False,
         choices=[('', 'Tất cả trạng thái'), *DonNghiPhep.CAC_TRANG_THAI],
         label='Trạng thái',
     )
-    leave_type = forms.ChoiceField(
+    loai_nghi = forms.ChoiceField(
         required=False,
         choices=[('', 'Tất cả loại nghỉ'), *DonNghiPhep.LOAI_NGHI],
         label='Loại nghỉ',
     )
-    start_date = forms.DateField(required=False, widget=forms.DateInput(attrs={'type': 'date'}), label='Từ ngày')
-    end_date = forms.DateField(required=False, widget=forms.DateInput(attrs={'type': 'date'}), label='Đến ngày')
+    tu_ngay = forms.DateField(required=False, widget=forms.DateInput(attrs={'type': 'date'}), label='Từ ngày')
+    den_ngay = forms.DateField(required=False, widget=forms.DateInput(attrs={'type': 'date'}), label='Đến ngày')
 
     def __init__(self, cac_phong_ban, data=None):
         super().__init__(data=data)
@@ -88,6 +88,6 @@ class LocDonNghiPhepForm(forms.Form):
                 (phong_ban.pk, phong_ban.ten_phong_ban)
             )
 
-        self.fields['department'].widget = forms.Select(
+        self.fields['phong_ban'].widget = forms.Select(
             choices=lua_chon_phong_ban
         )

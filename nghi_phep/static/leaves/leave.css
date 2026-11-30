@@ -10,9 +10,9 @@
 .leave-form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:17px 20px}
 .leave-field{min-width:0}
 .leave-field-wide{grid-column:1/-1}
-.leave-field label{display:block;margin:0 0 7px;color:#344760;font-size:12px;font-weight:750}
+.leave-field label,.leave-field-label{display:block;margin:0 0 7px;color:#344760;font-size:12px;font-weight:750}
 .leave-field label i{color:#c15959;font-style:normal}
-.leave-field label span{color:#9aa4b2;font-weight:500}
+.leave-field label span,.leave-field-label span{color:#9aa4b2;font-weight:500}
 .leave-input{display:block;width:100%;min-height:43px;padding:10px 12px;border:1px solid #dfe5ec;border-radius:8px;background:#fff;color:#283c55;font:inherit;font-size:13px;box-sizing:border-box}
 .leave-input:focus{border-color:#8da2b8;outline:3px solid #17365412}
 .leave-input[type=date]{color-scheme:light}
@@ -45,11 +45,11 @@
 .leave-table td small{display:block;margin-top:4px;color:#77869a;font-size:10px}
 .leave-status{display:inline-flex;align-items:center;padding:6px 10px;border-radius:999px;font-size:10px;font-weight:750;white-space:nowrap}
 .leave-status.cho_duyet{background:#fbf3dd;color:#a97c24}.leave-status.da_duyet{background:#eaf5ee;color:#43845d}.leave-status.tu_choi{background:#fbeceb;color:#bb5252}.leave-status.da_huy{background:#f0f1f3;color:#667085}
-.leave-detail-link{color:#173654;font-size:10px;font-weight:750;text-decoration:none;white-space:nowrap}.leave-detail-link:hover{color:#b18b3e}.leave-detail-link span{margin-left:4px;color:#b18b3e}
+.leave-detail-link{color:#173654;font-size:10px;font-weight:750;text-decoration:none;white-space:nowrap}.leave-detail-link:hover,.leave-detail-link:focus,.leave-detail-link:active,.leave-detail-link:visited{color:#173654}.leave-detail-link span{margin-left:4px;color:#173654}
 .leave-empty{height:155px;text-align:center!important}.leave-empty span,.leave-empty b,.leave-empty small{display:block}.leave-empty span{color:#b3bdc9;font-size:23px}.leave-empty b{margin-top:6px;color:#465a73;font-size:12px}.leave-empty small{margin-top:4px;color:#98a3b0;font-size:10px}
 .leave-error-banner{margin-bottom:15px;padding:10px 12px;border-radius:7px;background:#fff1f0;color:#a93d39;font-size:12px}
 .leave-footer{display:flex;justify-content:space-between;margin:10px 2px;color:#a0aab6;font-size:9px;letter-spacing:.3px}
-.leave-back-link{display:inline-block;margin:0 0 18px;color:#53677e;font-size:12px;font-weight:700;text-decoration:none}.leave-back-link:hover{color:#b18b3e}
+.leave-back-link{display:inline-block;margin:0 0 18px;color:#53677e;font-size:12px;font-weight:700;text-decoration:none}.leave-back-link:hover,.leave-back-link:focus,.leave-back-link:active,.leave-back-link:visited{color:#53677e}
 
 /* Employee create form is compact; the personal history remains a separate full-width section. */
 .leave-employee-page{max-width:none;width:100%}
@@ -62,7 +62,7 @@
 .leave-compose{width:min(72vw,1320px);box-sizing:border-box;margin:0 auto 18px;padding:16px 20px;border:1px solid #9db0c4;border-radius:11px;background:#f2f6fa;box-shadow:none}
 .leave-compose .leave-panel-title{display:none}
 .leave-compose .leave-form-grid{grid-template-columns:minmax(0,1fr);gap:10px}
-.leave-compose .leave-field label{margin-bottom:4px;color:#173654;font-size:11px;text-transform:uppercase}
+.leave-compose .leave-field label,.leave-compose .leave-field-label{margin-bottom:4px;color:#173654;font-size:11px;text-transform:uppercase}
 .leave-compose .leave-input{min-height:36px;padding:7px 10px;border-color:#bdcad7;border-radius:6px;font-size:12px}
 .leave-compose .leave-field textarea.leave-input{min-height:58px}
 .leave-compose .leave-upload{min-height:48px;padding:7px 10px;border-color:#bdcad7;border-radius:6px;background:#fff}
@@ -92,7 +92,7 @@
 .reviewer-page .leave-management-table th.leave-management-department,.reviewer-page .leave-management-table td.leave-management-department{text-align:left}
 .reviewer-page .leave-management-table .leave-status{min-width:100px;justify-content:center;padding:8px 12px;font-size:12px}
 .reviewer-page .leave-management-table .leave-detail-link.manager-detail-link{display:inline-flex;align-items:center;justify-content:center;gap:14px;padding:5px 17px;border:1px solid #142f55;border-radius:20px;background:#edf2f8;color:#142f55;font-size:12px;font-weight:700;text-decoration:none}
-.reviewer-page .leave-management-table .leave-detail-link.manager-detail-link:hover{background:#142f55;color:#fff}
+.reviewer-page .leave-management-table .leave-detail-link.manager-detail-link:hover,.reviewer-page .leave-management-table .leave-detail-link.manager-detail-link:focus,.reviewer-page .leave-management-table .leave-detail-link.manager-detail-link:active,.reviewer-page .leave-management-table .leave-detail-link.manager-detail-link:visited{background:#edf2f8;color:#142f55}
 .reviewer-page .leave-history{border-radius:0;box-shadow:none}
 .reviewer-page .leave-history .history-title{margin-bottom:10px}
 .leave-employee-page .leave-history{border-radius:0;box-shadow:none}
