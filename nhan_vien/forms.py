@@ -68,7 +68,7 @@ class BieuMauThietLapLuong(forms.Form):
     ma_so_thue = forms.CharField(label='Mã số thuế', required=False, max_length=30)
     ten_ngan_hang = forms.CharField(label='Tên ngân hàng', required=False, max_length=150)
     so_tai_khoan = forms.CharField(label='Số tài khoản', required=False, max_length=50)
-    luong_dong_bao_hiem = forms.DecimalField(label='Lương đóng bảo hiểm (VNĐ)', min_value=0, max_digits=16, decimal_places=2)
+    luong_dong_bao_hiem = forms.DecimalField(label='Lương đóng bảo hiểm (VNĐ)', disabled=True, required=False)
     ty_le_bhxh = forms.DecimalField(label='BHXH nhân viên đóng (%)', min_value=0, max_value=100, initial=8)
     ty_le_bhyt = forms.DecimalField(label='BHYT nhân viên đóng (%)', min_value=0, max_value=100, initial=Decimal('1.5'))
     ty_le_bhtn = forms.DecimalField(label='BHTN nhân viên đóng (%)', min_value=0, max_value=100, initial=1)
@@ -88,7 +88,6 @@ class BieuMauThietLapLuong(forms.Form):
         'ma_so_thue': 'ma_so_thue',
         'ten_ngan_hang': 'ten_ngan_hang',
         'so_tai_khoan': 'so_tai_khoan',
-        'luong_dong_bao_hiem': 'luong_dong_bao_hiem',
         'can_cu_bao_hiem': 'can_cu_bao_hiem',
         'doi_tuong_tinh_thue': 'doi_tuong_tinh_thue',
         'giam_tru_ban_than': 'giam_tru_ban_than',
@@ -102,6 +101,7 @@ class BieuMauThietLapLuong(forms.Form):
     def __init__(self, ho_so=None, data=None):
         thiet_lap = ho_so.thiet_lap_luong if ho_so else None
         gia_tri_mac_dinh = dict(thiet_lap or {})
+        gia_tri_mac_dinh['luong_dong_bao_hiem'] = ho_so.luong_co_ban if ho_so else None
         cac_ty_le = gia_tri_mac_dinh.pop('ty_le_bao_hiem', {})
         for ten_truong, ma_bao_hiem in self.KHOA_TY_LE.items():
             if cac_ty_le:
@@ -119,6 +119,7 @@ class BieuMauThietLapLuong(forms.Form):
     def du_lieu_thiet_lap(self):
         from bang_luong.services.can_cu_luong_service import chuan_hoa_du_lieu
         du_lieu = dict(self.cleaned_data)
+        du_lieu.pop('luong_dong_bao_hiem', None)
         du_lieu['ty_le_bao_hiem'] = {
             ma_bao_hiem: format((du_lieu.pop(ten_truong) / 100).normalize(), 'f')
             for ten_truong, ma_bao_hiem in self.KHOA_TY_LE.items()

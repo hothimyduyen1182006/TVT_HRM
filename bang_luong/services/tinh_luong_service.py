@@ -23,11 +23,10 @@ def _lam_tron(value):
 
 def tinh_khau_tru_bao_hiem(nhan_vien):
     """Tính tổng bảo hiểm nhân viên phải đóng."""
-    cai_dat = nhan_vien.thiet_lap_luong or {}
-    luong_dong_bh = _so_tien(cai_dat.get('luong_dong_bao_hiem'))
+    luong_dong_bh = nhan_vien.luong_co_ban
 
     if luong_dong_bh <= 0:
-        raise ValidationError('Lương đóng bảo hiểm phải lớn hơn 0.')
+        raise ValidationError('Lương cơ bản phải lớn hơn 0 để tính bảo hiểm.')
 
     tong_bao_hiem = luong_dong_bh * Decimal('0.105')
     return _lam_tron(tong_bao_hiem)
