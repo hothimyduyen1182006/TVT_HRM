@@ -23,7 +23,9 @@
   }
 </style>
 {% endblock %}
-{% block record_scope %}{% endblock %}
+{% block record_scope %}
+  {% include 'includes/record_scope.html' with module='attendance' personal=False month_query=month_query %}
+{% endblock %}
 {% block title %}Bảng công tổng hợp · TVT{% endblock %}
 {% block content %}<div class="attendance-shell">
 
