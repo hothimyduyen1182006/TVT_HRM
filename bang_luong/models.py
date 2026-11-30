@@ -3,14 +3,12 @@ from django.db import models
 
 
 class Luong(models.Model):
-    ma_luong = models.CharField(max_length=20, primary_key=True, editable=False)
+    ma_luong = models.BigAutoField(primary_key=True)
     tong_hop = models.OneToOneField(
         'attendance.TongHopCong', on_delete=models.PROTECT,
-        related_name='phieu_luong',
     )
     tong_thuong = models.OneToOneField(
         'bonuses.Thuong', on_delete=models.PROTECT, null=True, blank=True,
-        related_name='phieu_luong',
     )
     luong_co_ban = models.DecimalField(max_digits=12, decimal_places=0)
     luong_theo_cong = models.DecimalField(max_digits=12, decimal_places=0)
@@ -47,11 +45,6 @@ class Luong(models.Model):
             raise ValidationError('Công và thưởng phải thuộc cùng nhân viên và tháng/năm.')
 
     def save(self, *args, **kwargs):
-        if not self.ma_luong:
-            summary = self.tong_hop
-            value = f'L{summary.nam}{summary.thang:02}-{summary.nhan_vien_id}'
-            if len(value) > 20:
-                raise ValidationError('Không thể tạo mã lương trong giới hạn 20 ký tự.')
-            self.ma_luong = value
+        """Kiểm tra dữ liệu phiếu lương trước khi lưu."""
         self.full_clean()
         return super().save(*args, **kwargs)
