@@ -1,13 +1,20 @@
 {% extends 'base.html' %}
 {% load static %}
+
+{# Tiêu đề trang và CSS riêng của chức năng nghỉ phép #}
 {% block title %}Chi tiết đơn nghỉ phép · TVT{% endblock %}
-{% block extra_head %}<link rel="stylesheet" href="{% static 'leaves/leave.css' %}?v=20261112-cleanup">{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'leaves/leave.css' %}?v=20261129-template-labels">{% endblock %}
+
 {% block content %}
 <main class="leave-detail-page">
+  {# Điều hướng quay lại danh sách #}
   <a class="leave-back-link" href="{% url 'nghi_phep:list' %}?view={{ tab_quay_lai }}">← Quay lại danh sách đơn</a>
+
   <section class="leave-review-sheet">
     <span class="leave-sheet-mark">TVT · NHÂN SỰ</span>
     <h1>CHI TIẾT ĐƠN NGHỈ PHÉP</h1>
+
+    {# Thông tin chính của đơn #}
     <div class="leave-sheet-details">
       <p><b>Nhân viên:</b> {{ don.nhan_vien.ho_va_ten }} <span>({{ don.nhan_vien.ma_ho_so }})</span></p>
       <p><b>Phòng ban:</b> {{ don.nhan_vien.phong_ban.ten_phong_ban }}</p>
@@ -16,10 +23,12 @@
       <p><b>Ngày kết thúc:</b> {{ don.ngay_ket_thuc|date:'d/m/Y' }}</p>
       <p><b>Số ngày nghỉ:</b> {{ so_ngay_nghi }} ngày</p>
       <p class="detail-wide detail-inline-row"><b>Lý do:</b> {{ don.ly_do }}</p>
+
+      {# Tệp minh chứng, nếu đơn có tệp #}
       <div class="detail-wide leave-evidence-detail">
         <p class="detail-inline-row"><b>Minh chứng:</b>
           {% if co_tep_minh_chung %}
-            <a class="leave-sheet-evidence" href="{% url 'nghi_phep:evidence' don.pk %}" target="_blank" rel="noopener">
+            <a class="leave-sheet-evidence" href="{% url 'nghi_phep:minh_chung' don.pk %}" target="_blank" rel="noopener">
               {{ don.tep_dinh_kem.name|cut:'leave_evidence/'|cut:'/' }} · Mở tệp ↗
             </a>
           {% elif don.tep_dinh_kem %}
@@ -29,12 +38,16 @@
           {% endif %}
         </p>
       </div>
+
+      {# Trạng thái và thông tin người xử lý #}
       <p><b>Trạng thái:</b> <span class="leave-status {{ don.trang_thai }}">{{ don.get_trang_thai_display }}</span></p>
       <p><b>Ngày gửi:</b> {{ don.ngay_tao|date:'d/m/Y H:i' }}</p>
       {% if don.nguoi_duyet %}
         <p><b>Người xử lý:</b> {{ don.nguoi_duyet.get_full_name|default:don.nguoi_duyet.username }}</p>
         <p><b>Thời gian xử lý:</b> {{ don.ngay_duyet|date:'d/m/Y H:i' }}</p>
       {% endif %}
+
+      {# Ghi chú xử lý hoặc lý do từ chối #}
       {% if don.ghi_chu_duyet %}
         <div class="detail-wide leave-sheet-note">
           <small class="leave-step">GHI CHÚ XỬ LÝ</small>
@@ -42,22 +55,28 @@
         </div>
       {% endif %}
     </div>
+
+    {# Nút hủy dành cho nhân viên có đơn đang chờ duyệt #}
     {% if duoc_huy_don %}
       <form method="post" class="leave-sheet-buttons" action="{% url 'nghi_phep:huy' don.pk %}" onsubmit="return confirm('Bạn có chắc muốn hủy đơn nghỉ phép này?')">
         {% csrf_token %}
         <button class="leave-button reject-button" type="submit">Hủy đơn nghỉ phép</button>
       </form>
     {% endif %}
+
+    {# Các thao tác duyệt hoặc từ chối dành cho người duyệt #}
     {% if duoc_duyet and don.trang_thai == 'cho_duyet' %}
-      <form method="post" class="leave-sheet-actions" action="{% url 'nghi_phep:review' don.pk 'approve' %}">
+      <form method="post" class="leave-sheet-actions" action="{% url 'nghi_phep:review' don.pk 'duyet' %}">
         {% csrf_token %}
         <label for="ghi_chu_duyet">Ghi chú xử lý <span>(bắt buộc nếu từ chối)</span></label>
         <textarea id="ghi_chu_duyet" name="ghi_chu_duyet" maxlength="1000" placeholder="Nhập ghi chú hoặc lý do từ chối"></textarea>
         <div class="leave-sheet-buttons">
           <button class="leave-button approve-button" type="submit">Duyệt đơn</button>
-          <button class="leave-button reject-button" type="submit" formaction="{% url 'nghi_phep:review' don.pk 'reject' %}">Từ chối đơn</button>
+          <button class="leave-button reject-button" type="submit" formaction="{% url 'nghi_phep:review' don.pk 'tu_choi' %}">Từ chối đơn</button>
         </div>
       </form>
+
+    {# Thông báo khi không có thao tác xử lý phù hợp #}
     {% else %}
       <div class="leave-sheet-processed">
         {% if duoc_duyet %}Đơn này đã được xử lý.{% else %}Theo dõi trạng thái đơn tại đây. Liên hệ quản lý nhân sự nếu cần điều chỉnh.{% endif %}
