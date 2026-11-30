@@ -31,25 +31,25 @@ def tong_hop_theo_nhan_vien(ds_nhan_vien, nam, thang, ds_ban_ghi=None, hien_thi=
     for ban_ghi_ngay in cac_ban_ghi:
         theo_nhan_vien[ban_ghi_ngay.nhan_vien_id].append(ban_ghi_ngay)
 
-    da_chot = set(ChotBangCong.objects.filter(
+    ma_nhan_vien_da_chot = set(ChotBangCong.objects.filter(
         tong_hop__nam=nam, tong_hop__thang=thang, tong_hop__nhan_vien_id__in=ma_nhan_vien,
     ).values_list('tong_hop__nhan_vien_id', flat=True))
     cong_chuan = cong_chuan_thang(nam, thang)
     ket_qua = []
     for nhan_vien in ds_nhan_vien:
-        ma = nhan_vien.pk
-        data, gio_lam, co_ban_ghi, thieu_du_lieu = _tinh_tong_hop(
-            theo_nhan_vien[ma], cong_chuan, ma in da_chot,
+        cong_thang, co_ban_ghi, thieu_du_lieu = _tinh_tong_hop(
+            theo_nhan_vien[nhan_vien.pk],
+            cong_chuan,
+            nhan_vien.pk in ma_nhan_vien_da_chot,
         )
         if not hien_thi:
-            ket_qua.append(data)
+            ket_qua.append(cong_thang)
             continue
 
-        trang_thai = data['trang_thai'] if co_ban_ghi else 'empty'
+        trang_thai = cong_thang['trang_thai'] if co_ban_ghi else 'empty'
         ket_qua.append({
-            **data,
+            **cong_thang,
             'nhan_vien': nhan_vien,
-            'hours': gio_lam,
             'trang_thai': trang_thai,
             'nhan_trang_thai': TongHopCong(trang_thai=trang_thai).get_trang_thai_display(),
             'co_ban_ghi': co_ban_ghi,
@@ -60,18 +60,20 @@ def tong_hop_theo_nhan_vien(ds_nhan_vien, nam, thang, ds_ban_ghi=None, hien_thi=
 
 def _tinh_tong_hop(ban_ghi_nhan_vien, cong_chuan, da_chot):
     """Cộng dồn công ngày của một nhân viên trong tháng."""
-    cong_thuc_te = cong_nghi = gio_tang_ca = gio_lam = ZERO
+    cong_thuc_te = cong_nghi = gio_tang_ca = ZERO
     so_ngay_vang = so_lan_tre = so_phut_tre = 0
     thieu_du_lieu = False
     for ban_ghi_ngay in ban_ghi_nhan_vien:
         cong_thuc_te += ban_ghi_ngay.cong_thuc_te
         cong_nghi += ban_ghi_ngay.cong_nghi_co_luong
         gio_tang_ca += ban_ghi_ngay.so_gio_tang_ca
-        gio_lam += ban_ghi_ngay.so_gio_lam
-        so_ngay_vang += ban_ghi_ngay.trang_thai == 'vang_khong_phep'
-        so_lan_tre += ban_ghi_ngay.so_phut_tre > 0
         so_phut_tre += ban_ghi_ngay.so_phut_tre
-        thieu_du_lieu |= ban_ghi_ngay.trang_thai == 'thieu_du_lieu'
+        if ban_ghi_ngay.trang_thai == 'vang_khong_phep':
+            so_ngay_vang += 1
+        if ban_ghi_ngay.so_phut_tre > 0:
+            so_lan_tre += 1
+        if ban_ghi_ngay.trang_thai == 'thieu_du_lieu':
+            thieu_du_lieu = True
 
     co_ban_ghi = bool(ban_ghi_nhan_vien)
     trang_thai = 'empty'
@@ -90,7 +92,7 @@ def _tinh_tong_hop(ban_ghi_nhan_vien, cong_chuan, da_chot):
         'so_lan_tre': so_lan_tre,
         'so_phut_tre': so_phut_tre,
         'trang_thai': trang_thai,
-    }, gio_lam, co_ban_ghi, thieu_du_lieu
+    }, co_ban_ghi, thieu_du_lieu
 
 
 @transaction.atomic

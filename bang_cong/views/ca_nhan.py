@@ -3,16 +3,27 @@ from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
-from django.views.decorators.http import require_http_methods
+from django.views.decorators.cache import never_cache
+from django.views.decorators.clickjacking import xframe_options_sameorigin
+from django.views.decorators.http import require_GET, require_http_methods
 
 from bang_cong.models import ChamCong
 from bang_cong.services.cham_cong_service import (
-    GIO_BAT_DAU, GIO_KET_THUC, ghi_nhan_thao_tac_cham_cong,
+    GIO_BAT_DAU, GIO_KET_THUC, ghi_nhan_cham_cong,
 )
 from bang_cong.services.chot_bang_cong_service import ky_cong_da_khoa
 from nhan_vien.models import NhanVien
 
 from .chi_tiet import bang_cong_nhan_vien
+
+
+@require_GET
+@never_cache
+@xframe_options_sameorigin
+def dong_ho_cham_cong(request):
+    return render(request, 'bang_cong/dong_ho.html', {
+        'gio_hien_tai': timezone.localtime().strftime('%H:%M:%S'),
+    })
 
 
 @login_required
@@ -34,7 +45,7 @@ def cham_cong_hom_nay(request):
     if request.method == 'POST':
         thao_tac = request.POST.get('action')
         try:
-            ban_ghi = ghi_nhan_thao_tac_cham_cong(request.user, thao_tac)
+            ban_ghi = ghi_nhan_cham_cong(request.user, thao_tac)
             request.session['clock_success'] = {
                 'record': ban_ghi.pk, 'action': thao_tac,
             }

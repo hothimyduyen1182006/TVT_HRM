@@ -3,7 +3,7 @@
 
 {# Nạp CSS riêng của màn hình chấm công. #}
 {% block extra_head %}
-  <link rel="stylesheet" href="{% static 'bang_cong/css/bang_cong.css' %}?v=20261130-checkin">
+  <link rel="stylesheet" href="{% static 'bang_cong/css/bang_cong.css' %}?v=20261201-clock">
 {% endblock %}
 
 {# Trang chấm công không dùng bộ chọn phạm vi công của trang tổng hợp. #}
@@ -57,7 +57,7 @@
                 <p class="tvt-greeting">Cảm ơn {{ nhan_vien.ho_va_ten }} đã làm việc hết mình hôm nay!</p>
                 <p class="tvt-encouragement">Hẹn gặp lại bạn vào ngày mai.</p>
                 <div class="tvt-day-date">{{ hom_nay|date:'d/m/Y' }}</div>
-                <div class="tvt-clock" data-clock>--:--:--</div>
+                <iframe class="tvt-clock" src="{% url 'bang_cong:dong-ho' %}" title="Giờ hiện tại"></iframe>
                 <div class="tvt-status-strip tvt-status-complete">
                   <span></span>Đã hoàn thành ca làm việc
                 </div>
@@ -70,7 +70,7 @@
                 <h1 class="tvt-main-title">KẾT THÚC NGÀY LÀM VIỆC</h1>
                 <p class="tvt-greeting">Cảm ơn {{ nhan_vien.ho_va_ten }} đã làm việc hết mình hôm nay!</p>
                 <p class="tvt-encouragement">Hãy Check-out khi bạn kết thúc công việc nhé!</p>
-                <div class="tvt-clock" data-clock>--:--:--</div>
+                <iframe class="tvt-clock" src="{% url 'bang_cong:dong-ho' %}" title="Giờ hiện tại"></iframe>
 
                 {% if co_the_ket_thuc_ca %}
                   <form method="post" action="{% url 'bang_cong:cham-cong' %}" class="tvt-punch-form">
@@ -97,7 +97,7 @@
                   Chúc bạn một ngày làm việc hiệu quả! Hãy Check-in để bắt đầu nhé!
                 </p>
                 <div class="tvt-day-date">{{ hom_nay|date:'d/m/Y' }}</div>
-                <div class="tvt-clock" data-clock>--:--:--</div>
+                <iframe class="tvt-clock" src="{% url 'bang_cong:dong-ho' %}" title="Giờ hiện tại"></iframe>
 
                 {% if co_the_vao_ca %}
                   <form method="post" action="{% url 'bang_cong:cham-cong' %}" class="tvt-punch-form">
@@ -133,8 +133,6 @@
         {% endif %}
       </section>
 
-      {# JavaScript cập nhật đồng hồ trên trang check-in/check-out. #}
-      <script src="{% static 'bang_cong/js/bang_cong.js' %}?v=20261130-live-clock" defer></script>
 
     {% else %}
       {# MÀN HÌNH 2: Bảng công theo tháng của nhân viên hoặc quản lý. #}
@@ -145,12 +143,9 @@
           <div class="at-mini-stats">
             <div>
               <strong>{{ tong_hop.tong_cong|floatformat:'-4'|default:'0' }} / {{ tong_hop.cong_chuan|floatformat:'-4'|default:'—' }} ngày</strong>
-              <small>Tổng công tháng</small>
+              <small>Tổng công tháng {{ thang }}/{{ nam }}</small>
             </div>
-            <div>
-              <strong>{{ gio_lam_trung_binh }} / ngày</strong>
-              <small>Giờ làm trung bình</small>
-            </div>
+
             <div>
               <strong>{{ tong_hop.so_lan_tre|default:'0' }} lần</strong>
               <small>Số lần đi trễ</small>
@@ -227,9 +222,26 @@
       {% endif %}
 
       {# Bảng ghi nhận giờ vào, giờ ra, trạng thái và tăng ca theo ngày. #}
+{% if bo_loc_ca_nhan %}
+<form class="at-filter" method="get" action="{% url 'bang_cong:ca-nhan' %}" aria-label="Lọc bảng công cá nhân">
+  <input type="hidden" name="thang" value="{{ thang }}">
+  <input type="hidden" name="nam" value="{{ nam }}">
+  {% for truong in bo_loc_ca_nhan %}
+    <div class="at-field">{{ truong.label_tag }}{{ truong }}</div>
+  {% endfor %}
+  <button class="at-button" type="submit">Lọc</button>
+  <a class="at-button secondary" href="{% url 'bang_cong:ca-nhan' %}?{{ tham_so_ky }}">Xóa bộ lọc</a>
+</form>
+{% if bo_loc_ca_nhan.errors %}
+  <div class="at-red" role="alert">
+    {{ bo_loc_ca_nhan.non_field_errors }}
+    {% for truong in bo_loc_ca_nhan %}{{ truong.errors }}{% endfor %}
+  </div>
+{% endif %}
+{% endif %}
       <div class="at-subheading">
         <h2>
-          {% if not ca_nhan %}
+          {% if not ca_nhan or tu_ngay or den_ngay %}
             Chi tiết chấm công theo ngày
           {% else %}
             Tháng {{ thang }}/{{ nam }}
@@ -284,7 +296,7 @@
             {% empty %}
               <tr>
                 <td colspan="{% if ca_nhan %}6{% else %}8{% endif %}" class="at-empty">
-                  Tháng này chưa có dữ liệu chấm công.
+                  {% if bo_loc_ca_nhan.errors %}Vui lòng kiểm tra lại bộ lọc.{% elif tu_ngay or den_ngay or bo_loc_ca_nhan.cleaned_data.trang_thai %}Không có dữ liệu chấm công phù hợp với bộ lọc.{% else %}Tháng này chưa có dữ liệu chấm công.{% endif %}
                 </td>
               </tr>
             {% endfor %}

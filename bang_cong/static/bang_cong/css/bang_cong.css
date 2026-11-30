@@ -653,12 +653,11 @@
 }
 
 .tvt-clock {
+  display: block;
+  width: 100%;
+  height: 24px;
   margin: 4px 0 12px;
-  color: #2459b1;
-  font-variant-numeric: tabular-nums;
-  font-weight: 750;
-  text-align: center;
-  text-shadow: 0 3px 14px #2459b11b;
+  border: 0;
 }
 
 .tvt-status-strip {
