@@ -3,7 +3,6 @@ from decimal import Decimal
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import ValidationError
-from django.core.paginator import Paginator
 from django.db.models import Sum
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
@@ -43,17 +42,13 @@ def danh_sach_thuong(request):
     bang_trong_ky = loc_bang_thuong(bang_trong_ky, {cot: ky.get(cot) for cot in ('thang', 'nam')})
     cac_bang = loc_bang_thuong(bang_trong_ky, ky) if form.is_valid() else Thuong.objects.none()
     tong = cac_bang.aggregate(tong=Sum('tong_thuong'))['tong'] or Decimal(0)
-    trang = Paginator(cac_bang, 5).get_page(request.GET.get('page'))
-    tham_so = request.GET.copy()
-    tham_so.pop('page', None)
-    tham_so.pop('nhan_vien', None)
     co_ky = bool(ky.get('thang') and ky.get('nam'))
     return render(request, 'thuong/list_redesign.html', {
-        'form': form, 'rows': trang.object_list, 'page_obj': trang, 'page_query': tham_so.urlencode(),
+        'form': form, 'rows': cac_bang,
         'khong_co_du_lieu_ky': (
             form.is_valid()
             and not any(ky.get(cot) for cot in ('tu_khoa', 'phong_ban'))
-            and not trang.paginator.count
+            and not cac_bang.exists()
             and not bang_trong_ky.exists()
         ),
         'tong_tien': tong, 'can_propose': co_vai_tro(request.user, NHAN_SU, TRUONG_PHONG),
