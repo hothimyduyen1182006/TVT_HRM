@@ -8,9 +8,11 @@
       </div>
       <span class="leave-title-icon" aria-hidden="true">＋</span>
     </div>
+
     <form method="post" enctype="multipart/form-data" class="leave-form">
       {% csrf_token %}
       <input type="hidden" name="view" value="mine">
+
       {% for error in bieu_mau.non_field_errors %}
         <div class="leave-error-banner">{{ error }}</div>
       {% endfor %}
@@ -21,10 +23,9 @@
             {% if field.name == 'tep_dinh_kem' %}
               <div class="leave-field-label">Tệp minh chứng <span>(không bắt buộc)</span></div>
               <label class="leave-upload">
-                <span class="leave-upload-icon" aria-hidden="true">↑</span>
-                <span><b>Chọn ảnh hoặc tệp PDF</b><small>JPG, PNG, WEBP, GIF hoặc PDF · tối đa 5 MB</small></span>
                 {{ field }}
               </label>
+              <small class="leave-help">JPG, PNG, WEBP, GIF hoặc PDF · tối đa 5 MB</small>
             {% else %}
               <label>{{ field.label }}{% if field.field.required %} <i>*</i>{% endif %}
                 {{ field }}

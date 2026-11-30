@@ -38,8 +38,8 @@
 .leave-table-wrap{overflow-x:auto}
 .leave-table{width:100%;border-collapse:collapse;white-space:nowrap}
 .leave-table thead{background:#f1f5fa}
-.leave-table th{padding:12px 15px;color:#53667e;font-size:10px;font-weight:800;letter-spacing:.25px;text-align:left}
-.leave-table td{padding:14px 15px;border-top:1px solid #edf0f4;color:#41536a;font-size:11px;vertical-align:middle}
+.leave-table th{padding:14px 18px;color:#53667e;font-size:11px;font-weight:800;letter-spacing:.25px;text-align:left}
+.leave-table td{padding:16px 18px;border-top:1px solid #edf0f4;color:#41536a;font-size:12px;line-height:1.5;vertical-align:middle}
 .leave-table td:first-child,.leave-table th:first-child{padding-left:24px}
 .leave-table td small{display:block;margin-top:4px;color:#77869a;font-size:10px}
 .leave-status{display:inline-flex;align-items:center;padding:6px 10px;border-radius:999px;font-size:10px;font-weight:750;white-space:nowrap}
@@ -99,6 +99,7 @@
 .leave-employee-page .leave-table th{color:#fff;text-align:center}
 .leave-employee-page .leave-table td{text-align:center}
 .leave-employee-page .leave-table tbody tr:nth-child(odd){background:#f2f6fa}
+.leave-table tbody tr:hover{background:#eaf1f8}
 .leave-employee-page .leave-history .history-title{padding:0 20px}
 .leave-employee-page .leave-panel-title h2{color:#173654}
 .leave-detail-page .leave-review-sheet{max-width:880px;border:1px solid #9db0c4;border-radius:9px;background:#f2f6fa;box-shadow:none}

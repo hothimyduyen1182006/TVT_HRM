@@ -55,6 +55,7 @@
             {% endif %}
             <td><span class="leave-status {{ don.trang_thai }}">{{ don.get_trang_thai_display }}</span></td>
             <td>
+              {# Nếu đơn có tệp, URL 'nghi_phep:minh_chung' trong nghi_phep/urls.py gọi view tai_minh_chung để trả tệp ở tab mới; nếu không có thì hiện dấu gạch ngang. #}
               {% if don.tep_dinh_kem %}
                 <a class="leave-evidence-link" href="{% url 'nghi_phep:minh_chung' don.pk %}" target="_blank" rel="noopener">Mở ảnh</a>
               {% else %}
@@ -62,6 +63,7 @@
               {% endif %}
             </td>
             <td>
+              {# Mở trang chi tiết của đơn này; URL 'nghi_phep:detail' được khai báo trong nghi_phep/urls.py và nhận mã đơn don.pk. #}
               <a class="leave-detail-link {% if dang_quan_ly %}manager-detail-link{% endif %}" href="{% url 'nghi_phep:detail' don.pk %}?view={% if dang_quan_ly %}manage{% else %}mine{% endif %}">
                 Xem chi tiết <span aria-hidden="true">→</span>
               </a>

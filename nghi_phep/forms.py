@@ -51,7 +51,7 @@ class DonNghiPhepForm(forms.ModelForm):
         return kiem_tra_tep(self.cleaned_data.get('tep_dinh_kem'))
 
     def clean(self):
-        # Kiểm tra thêm những điều kiện liên quan đến form trước khi gửi đơn.
+        # Kiểm tra thêm những điều kiện
         du_lieu = super().clean()
         if not self.instance.nhan_vien_id:
             raise ValidationError('Không xác định được nhân viên đăng ký nghỉ.')

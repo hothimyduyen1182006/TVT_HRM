@@ -56,7 +56,7 @@
       {% endif %}
     </div>
 
-    {# Nút hủy dành cho nhân viên có đơn đang chờ duyệt #}
+    {# Nút hủy chỉ hiện khi duoc_huy_don đúng; POST tới URL 'nghi_phep:huy' trong nghi_phep/urls.py để chạy huy_don_nghi() trong views.py. CSRF bảo vệ form, còn confirm() hỏi xác nhận trước khi gửi. #}
     {% if duoc_huy_don %}
       <form method="post" class="leave-sheet-buttons" action="{% url 'nghi_phep:huy' don.pk %}" onsubmit="return confirm('Bạn có chắc muốn hủy đơn nghỉ phép này?')">
         {% csrf_token %}
@@ -70,6 +70,7 @@
         {% csrf_token %}
         <label for="ghi_chu_duyet">Ghi chú xử lý <span>(bắt buộc nếu từ chối)</span></label>
         <textarea id="ghi_chu_duyet" name="ghi_chu_duyet" maxlength="1000" placeholder="Nhập ghi chú hoặc lý do từ chối"></textarea>
+
         <div class="leave-sheet-buttons">
           <button class="leave-button approve-button" type="submit">Duyệt đơn</button>
           <button class="leave-button reject-button" type="submit" formaction="{% url 'nghi_phep:review' don.pk 'tu_choi' %}">Từ chối đơn</button>
