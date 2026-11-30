@@ -3,7 +3,10 @@
 
 {# Nạp CSS riêng của màn hình chấm công. #}
 {% block extra_head %}
-  <link rel="stylesheet" href="{% static 'bang_cong/css/bang_cong.css' %}?v=20261201-clock-size">
+  <link rel="stylesheet" href="{% static 'bang_cong/css/bang_cong.css' %}?v=20261201-clock-inline">
+  {% if clock_page %}
+    <script src="{% static 'bang_cong/js/clock.js' %}?v=1" defer></script>
+  {% endif %}
 {% endblock %}
 
 {# Trang chấm công không dùng bộ chọn phạm vi công của trang tổng hợp. #}
@@ -57,21 +60,19 @@
                 <p class="tvt-greeting">Cảm ơn {{ nhan_vien.ho_va_ten }} đã làm việc hết mình hôm nay!</p>
                 <p class="tvt-encouragement">Hẹn gặp lại bạn vào ngày mai.</p>
                 <div class="tvt-day-date">{{ hom_nay|date:'d/m/Y' }}</div>
-                <iframe class="tvt-clock" src="{% url 'bang_cong:dong-ho' %}" title="Giờ hiện tại"></iframe>
                 <div class="tvt-status-strip tvt-status-complete">
                   <span></span>Đã hoàn thành ca làm việc
                 </div>
                 <button class="tvt-punch-button tvt-complete-button" type="button" disabled>
                   Đã Check-out
                 </button>
+                <time class="tvt-clock" data-live-clock aria-label="Giờ hiện tại">{{ gio_hien_tai }}</time>
 
               {% elif trang_thai_trang == 'dang_trong_ca' %}
                 {# Trạng thái 2: Đã check-in, cho phép kết thúc ca nếu kỳ công chưa khóa. #}
                 <h1 class="tvt-main-title">KẾT THÚC NGÀY LÀM VIỆC</h1>
                 <p class="tvt-greeting">Cảm ơn {{ nhan_vien.ho_va_ten }} đã làm việc hết mình hôm nay!</p>
                 <p class="tvt-encouragement">Hãy Check-out khi bạn kết thúc công việc nhé!</p>
-                <iframe class="tvt-clock" src="{% url 'bang_cong:dong-ho' %}" title="Giờ hiện tại"></iframe>
-
                 {% if co_the_ket_thuc_ca %}
                   <form method="post" action="{% url 'bang_cong:cham-cong' %}" class="tvt-punch-form">
                     {% csrf_token %}
@@ -88,6 +89,7 @@
                 <div class="tvt-shift-caption">
                   Ca làm việc: {{ gio_bat_dau|time:'H:i' }} – {{ gio_ket_thuc|time:'H:i' }}
                 </div>
+                <time class="tvt-clock" data-live-clock aria-label="Giờ hiện tại">{{ gio_hien_tai }}</time>
 
               {% else %}
                 {# Trạng thái 3: Chưa vào ca, hiện nút check-in nếu được phép. #}
@@ -97,7 +99,7 @@
                   Chúc bạn một ngày làm việc hiệu quả! Hãy Check-in để bắt đầu nhé!
                 </p>
                 <div class="tvt-day-date">{{ hom_nay|date:'d/m/Y' }}</div>
-                <iframe class="tvt-clock" src="{% url 'bang_cong:dong-ho' %}" title="Giờ hiện tại"></iframe>
+                <time class="tvt-clock" data-live-clock aria-label="Giờ hiện tại">{{ gio_hien_tai }}</time>
 
                 {% if co_the_vao_ca %}
                   <form method="post" action="{% url 'bang_cong:cham-cong' %}" class="tvt-punch-form">
@@ -306,3 +308,5 @@
     {% endif %}
   </div>
 {% endblock %}
+
+
