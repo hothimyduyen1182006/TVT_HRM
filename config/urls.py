@@ -17,7 +17,7 @@ Including another URLconf
 from django.contrib import admin
 from django.urls import path, include
 from django.contrib.auth import views as auth_views
-from .views import home, dashboard, departments, protected_media
+from .views import home, dashboard, dashboard_phong_ban, protected_media
 from django.contrib.auth.forms import AuthenticationForm
 from django.conf import settings
 
@@ -44,7 +44,7 @@ class TVTLogoutView(auth_views.LogoutView):
 urlpatterns = [
     path('', home, name='home'),
     path('dashboard/', dashboard, name='dashboard'),
-    path('departments/', departments, name='departments'),
+    path('departments/', dashboard_phong_ban, name='departments'),
     path('nhan_vien/', include('nhan_vien.urls')),
     path('accounts/login/', TVTLoginView.as_view(authentication_form=TVTAuthenticationForm), name='login'),
     path('accounts/logout/', TVTLogoutView.as_view(), name='logout'),

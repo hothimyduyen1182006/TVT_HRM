@@ -11,7 +11,7 @@ from nhan_vien.access import nhan_vien_duoc_hien_thi
 from nhan_vien.models import NhanVien, HocVan, HopDongLaoDong
 from nghi_phep.models import DonNghiPhep
 from django.core.paginator import Paginator
-from .dashboard import DashboardFilter, dashboard_context
+from .dashboard import FormLocDashboard, du_lieu_dashboard
 from django.urls import reverse
 from django.utils import timezone
 from urllib.parse import urlencode
@@ -55,22 +55,25 @@ def home(request):
 def dashboard(request):
     if not co_vai_tro(request.user, NHAN_SU, GIAM_DOC, TRUONG_PHONG):
         return redirect('bang_cong:danh-sach')
-    form = DashboardFilter(request.user, request.GET)
-    context = dashboard_context(request.user, form) if form.is_valid() else {}
-    query = request.GET.copy()
-    query.pop('page', None)
-    context.update({'form': form, 'page_obj': Paginator(context.get('employee_rows', []), 10).get_page(request.GET.get('page')),
-                    'page_query': query.urlencode()})
-    return render(request, 'dashboard.html', context)
+    form = FormLocDashboard(request.user, request.GET)
+    du_lieu = du_lieu_dashboard(request.user, form) if form.is_valid() else {}
+    tham_so = request.GET.copy()
+    tham_so.pop('page', None)
+    du_lieu.update({
+        'form': form,
+        'trang': Paginator(du_lieu.get('danh_sach_nhan_vien', []), 10).get_page(request.GET.get('page')),
+        'tham_so_phan_trang': tham_so.urlencode(),
+    })
+    return render(request, 'dashboard.html', du_lieu)
 
 
 @login_required
-def departments(request):
+def dashboard_phong_ban(request):
     yeu_cau_vai_tro(request.user, NHAN_SU, GIAM_DOC, TRUONG_PHONG)
-    form = DashboardFilter(request.user, request.GET)
-    context = dashboard_context(request.user, form) if form.is_valid() else {}
-    context['form'] = form
-    return render(request, 'departments.html', context)
+    form = FormLocDashboard(request.user, request.GET)
+    du_lieu = du_lieu_dashboard(request.user, form) if form.is_valid() else {}
+    du_lieu['form'] = form
+    return render(request, 'departments.html', du_lieu)
 
 
 @never_cache

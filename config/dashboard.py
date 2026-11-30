@@ -10,16 +10,16 @@ from bang_cong.services.cham_cong_service import GIO_BAT_DAU
 from nghi_phep.models import NgayNghi
 
 
-class DashboardFilter(forms.Form):
+class FormLocDashboard(forms.Form):
     date = forms.DateField(label='Ngày thống kê', widget=forms.DateInput(attrs={'type': 'date'}, format='%Y-%m-%d'))
     department = forms.ModelChoiceField(label='Phòng ban', queryset=PhongBan.objects.none(), required=False, empty_label='Tất cả phòng ban')
 
-    def __init__(self, user, data=None):
-        values = {'date': timezone.localdate().isoformat()}
-        if data:
-            values.update(data.dict())
-        super().__init__(values)
-        self.fields['department'].queryset = PhongBan.objects.filter(pk__in=nhan_vien_duoc_hien_thi(user).values('phong_ban_id')).order_by('ten_phong_ban')
+    def __init__(self, nguoi_dung, du_lieu=None):
+        gia_tri = {'date': timezone.localdate().isoformat()}
+        if du_lieu:
+            gia_tri.update(du_lieu.dict())
+        super().__init__(gia_tri)
+        self.fields['department'].queryset = PhongBan.objects.filter(pk__in=nhan_vien_duoc_hien_thi(nguoi_dung).values('phong_ban_id')).order_by('ten_phong_ban')
 
 
 def loc_nhan_vien_theo_cham_cong(employees, ngay, trang_thai):
@@ -39,46 +39,47 @@ def loc_nhan_vien_theo_cham_cong(employees, ngay, trang_thai):
     return employees.filter(pk__in=attendance.values('nhan_vien_id'))
 
 
-def dashboard_context(user, form):
-    day = form.cleaned_data['date']
-    all_employees = nhan_vien_duoc_hien_thi(user)
-    employees = all_employees.filter(dang_hoat_dong=True, ngay_vao_lam__lte=day)
-    records = {r.nhan_vien_id: r for r in ChamCong.objects.filter(nhan_vien__in=employees, ngay=day)}
-    leaves = set(NgayNghi.objects.filter(
-        don_nghi_phep__nhan_vien__in=employees,
+def du_lieu_dashboard(nguoi_dung, form):
+    ngay = form.cleaned_data['date']
+    toan_bo_nhan_vien = nhan_vien_duoc_hien_thi(nguoi_dung)
+    nhan_vien_dang_lam = toan_bo_nhan_vien.filter(dang_hoat_dong=True, ngay_vao_lam__lte=ngay)
+    cac_ban_ghi = {ban_ghi.nhan_vien_id: ban_ghi for ban_ghi in ChamCong.objects.filter(nhan_vien__in=nhan_vien_dang_lam, ngay=ngay)}
+    nhan_vien_nghi_phep = set(NgayNghi.objects.filter(
+        don_nghi_phep__nhan_vien__in=nhan_vien_dang_lam,
         don_nghi_phep__trang_thai='da_duyet',
-        ngay=day,
+        ngay=ngay,
     ).values_list('don_nghi_phep__nhan_vien_id', flat=True))
-    counts = {'ontime': 0, 'late': 0, 'unchecked': 0}
-    rows = []
-    for employee in employees.select_related('phong_ban', 'chuc_vu').order_by('ma_ho_so'):
-        record = records.get(employee.pk)
-        if record and record.gio_vao:
-            state, label = ('late', 'Đi trễ') if record.gio_vao > GIO_BAT_DAU else ('ontime', 'Đúng giờ')
-            counts[state] += 1
+    so_luong_cham_cong = {'dung_gio': 0, 'di_tre': 0, 'chua_cham_cong': 0}
+    cac_dong = []
+    for nhan_vien in nhan_vien_dang_lam.select_related('phong_ban', 'chuc_vu').order_by('ma_ho_so'):
+        ban_ghi = cac_ban_ghi.get(nhan_vien.pk)
+        if ban_ghi and ban_ghi.gio_vao:
+            trang_thai, nhan = ('late', 'Đi trễ') if ban_ghi.gio_vao > GIO_BAT_DAU else ('ontime', 'Đúng giờ')
+            khoa_dem = 'di_tre' if trang_thai == 'late' else 'dung_gio'
+            so_luong_cham_cong[khoa_dem] += 1
         else:
-            counts['unchecked'] += 1
-            if employee.pk in leaves:
-                state, label = 'leave', 'Nghỉ phép đã duyệt'
-            elif record and record.trang_thai == 'absent':
-                state, label = 'absent', 'Nghỉ không phép đã ghi nhận'
+            so_luong_cham_cong['chua_cham_cong'] += 1
+            if nhan_vien.pk in nhan_vien_nghi_phep:
+                trang_thai, nhan = 'leave', 'Nghỉ phép đã duyệt'
+            elif ban_ghi and ban_ghi.trang_thai == 'absent':
+                trang_thai, nhan = 'absent', 'Nghỉ không phép đã ghi nhận'
             else:
-                state, label = 'unchecked', 'Chưa chấm công'
-        rows.append({'employee': employee, 'state': state, 'label': label})
-    departments = list(all_employees.values('phong_ban_id', ten_phong_ban=F('phong_ban__ten_phong_ban')).annotate(total=Count('pk')).order_by('-total', 'ten_phong_ban'))
-    highest = max((item['total'] for item in departments), default=1)
-    for item in departments:
-        item['height'] = int(Decimal(item['total']) / highest * 100)
-    genders = Counter(all_employees.values_list('gioi_tinh', flat=True))
-    total = all_employees.count()
-    gender_rows, cumulative = [], Decimal(0)
-    for value, label, color in [('Nam', 'Nam', '#14385e'), ('Nữ', 'Nữ', '#287af0'), ('', 'Chưa cập nhật', '#cbd5e1')]:
-        count = genders.get(value, 0) if value else total - genders.get('Nam', 0) - genders.get('Nữ', 0)
-        percent = Decimal(count) / total * 100 if total else Decimal(0)
-        cumulative += percent
-        gender_rows.append({'label': label, 'value': value or 'unknown', 'count': count, 'percent': round(percent), 'color': color, 'end': format(cumulative, '.4f')})
-    selected = form.cleaned_data['department']
-    if selected:
-        rows = [r for r in rows if r['employee'].phong_ban_id == selected.pk]
-    return {'selected_day': day, 'total_employees': total, 'department_count': len(departments), 'departments': departments,
-            'genders': gender_rows, 'attendance_counts': counts, 'employee_rows': rows}
+                trang_thai, nhan = 'unchecked', 'Chưa chấm công'
+        cac_dong.append({'nhan_vien': nhan_vien, 'trang_thai': trang_thai, 'nhan': nhan})
+    cac_phong_ban = list(toan_bo_nhan_vien.values('phong_ban_id', ten_phong_ban=F('phong_ban__ten_phong_ban')).annotate(tong_so=Count('pk')).order_by('-tong_so', 'ten_phong_ban'))
+    so_nhan_vien_cao_nhat = max((muc['tong_so'] for muc in cac_phong_ban), default=1)
+    for muc in cac_phong_ban:
+        muc['chieu_cao'] = int(Decimal(muc['tong_so']) / so_nhan_vien_cao_nhat * 100)
+    dem_gioi_tinh = Counter(toan_bo_nhan_vien.values_list('gioi_tinh', flat=True))
+    tong_so = toan_bo_nhan_vien.count()
+    thong_ke_gioi_tinh, phan_tram_luy_ke = [], Decimal(0)
+    for gia_tri, nhan, mau in [('Nam', 'Nam', '#14385e'), ('Nữ', 'Nữ', '#287af0'), ('', 'Chưa cập nhật', '#cbd5e1')]:
+        so_luong = dem_gioi_tinh.get(gia_tri, 0) if gia_tri else tong_so - dem_gioi_tinh.get('Nam', 0) - dem_gioi_tinh.get('Nữ', 0)
+        phan_tram = Decimal(so_luong) / tong_so * 100 if tong_so else Decimal(0)
+        phan_tram_luy_ke += phan_tram
+        thong_ke_gioi_tinh.append({'nhan': nhan, 'gia_tri': gia_tri or 'unknown', 'so_luong': so_luong, 'phan_tram': round(phan_tram), 'mau': mau, 'moc_ket_thuc': format(phan_tram_luy_ke, '.4f')})
+    phong_ban_da_chon = form.cleaned_data['department']
+    if phong_ban_da_chon:
+        cac_dong = [dong for dong in cac_dong if dong['nhan_vien'].phong_ban_id == phong_ban_da_chon.pk]
+    return {'ngay_da_chon': ngay, 'tong_nhan_vien': tong_so, 'so_phong_ban': len(cac_phong_ban), 'cac_phong_ban': cac_phong_ban,
+            'thong_ke_gioi_tinh': thong_ke_gioi_tinh, 'thong_ke_cham_cong': so_luong_cham_cong, 'danh_sach_nhan_vien': cac_dong}
