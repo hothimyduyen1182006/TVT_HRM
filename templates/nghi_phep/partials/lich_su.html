@@ -1,0 +1,82 @@
+{% if dang_quan_ly %}
+  <form method="get" class="leave-management-filter">
+    <input type="hidden" name="view" value="manage">
+    {% for field in bo_loc %}
+      <div class="leave-management-field {% if field.name == 'tu_khoa' %}keyword{% endif %}">
+        <label>
+          {% if field.name == 'tu_khoa' %}Tên nhân viên{% else %}{{ field.label }}{% endif %}
+          {{ field }}
+        </label>
+      </div>
+    {% endfor %}
+    <button class="leave-management-filter-button" type="submit">⚑ Lọc</button>
+  </form>
+{% endif %}
+
+<section class="leave-panel leave-history">
+  <div class="leave-panel-title history-title">
+    <h2>{% if dang_quan_ly %}Lịch sử nghỉ phép của nhân sự{% else %}Lịch sử nghỉ phép{% endif %}</h2>
+  </div>
+  <div class="leave-table-wrap {% if dang_quan_ly %}leave-management-table-wrap{% endif %}">
+    <table class="leave-table {% if dang_quan_ly %}leave-management-table{% endif %}">
+      <thead>
+        <tr>
+          <th>STT</th>
+
+          {% if dang_quan_ly %}
+            <th>Mã nhân viên</th>
+            <th>Họ tên</th>
+            <th class="leave-management-department">Phòng ban</th>
+            <th>Loại nghỉ phép</th>
+            <th>Trạng thái</th>
+          {% else %}
+            <th>Ngày bắt đầu</th>
+            <th>Ngày kết thúc</th>
+            <th>Loại nghỉ</th>
+            <th>Trạng thái</th>
+          {% endif %}
+          <th>Minh chứng</th>
+          <th>{% if dang_quan_ly %}Tác vụ{% else %}Chi tiết{% endif %}</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for don in cac_don %}
+          <tr>
+            <td>{{ forloop.counter }}</td>
+            {% if dang_quan_ly %}
+              <td class="leave-management-code">{{ don.nhan_vien.ma_ho_so }}</td>
+              <td class="leave-management-name">{{ don.nhan_vien.ho_va_ten }}</td>
+              <td class="leave-management-department">{{ don.nhan_vien.phong_ban.ten_phong_ban }}</td>
+              <td>{{ don.get_loai_nghi_display }}</td>
+            {% else %}
+              <td>{{ don.ngay_bat_dau|date:'d/m/Y' }}</td>
+              <td>{{ don.ngay_ket_thuc|date:'d/m/Y' }}</td>
+              <td>{{ don.get_loai_nghi_display }}</td>
+            {% endif %}
+            <td><span class="leave-status {{ don.trang_thai }}">{{ don.get_trang_thai_display }}</span></td>
+            <td>
+              {% if don.tep_dinh_kem %}
+                <a class="leave-evidence-link" href="{% url 'nghi_phep:minh_chung' don.pk %}" target="_blank" rel="noopener">Mở ảnh</a>
+              {% else %}
+                <span class="leave-no-evidence">—</span>
+              {% endif %}
+            </td>
+            <td>
+              <a class="leave-detail-link {% if dang_quan_ly %}manager-detail-link{% endif %}" href="{% url 'nghi_phep:detail' don.pk %}?view={% if dang_quan_ly %}manage{% else %}mine{% endif %}">
+                Xem chi tiết <span aria-hidden="true">→</span>
+              </a>
+            </td>
+          </tr>
+        {% empty %}
+          <tr>
+            <td colspan="{% if dang_quan_ly %}8{% else %}7{% endif %}" class="leave-empty">
+              <span aria-hidden="true">▤</span>
+              <b>Chưa có đơn nghỉ phép</b>
+              <small>{% if dang_quan_ly %}Thử thay đổi bộ lọc để tìm đơn.{% else %}Đơn bạn gửi sẽ xuất hiện tại đây.{% endif %}</small>
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>

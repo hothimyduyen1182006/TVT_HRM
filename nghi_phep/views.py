@@ -110,8 +110,11 @@ def danh_sach_don_nghi(request):
         if not ho_so_cua_toi:
             messages.error(request, 'Tài khoản chưa được liên kết với hồ sơ nhân viên.')
         elif bieu_mau_hop_le:
-            bieu_mau.save()
-            messages.success(request, 'Đã gửi đơn nghỉ phép.')
+            don_moi = bieu_mau.save()
+            messages.success(
+                request,
+                f'Đã gửi đơn nghỉ phép. Thời gian nghỉ: {don_moi.so_ngay_nghi} ngày.',
+            )
             return redirect(f"{reverse('nghi_phep:list')}?view=mine")
 
     # Xác định các phòng ban người dùng được phép chọn khi lọc đơn.

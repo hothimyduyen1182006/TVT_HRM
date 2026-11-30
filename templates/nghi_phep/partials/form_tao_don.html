@@ -1,0 +1,61 @@
+{% if ho_so_cua_toi and not dang_quan_ly %}
+  <section class="leave-panel leave-compose">
+    <div class="leave-panel-title">
+      <div>
+        <span class="leave-step">GỬI YÊU CẦU</span>
+        <h2>Đơn xin nghỉ phép cá nhân</h2>
+        <p>Vui lòng điền đầy đủ thời gian nghỉ, loại nghỉ và lý do.</p>
+      </div>
+      <span class="leave-title-icon" aria-hidden="true">＋</span>
+    </div>
+    <form method="post" enctype="multipart/form-data" class="leave-form">
+      {% csrf_token %}
+      <input type="hidden" name="view" value="mine">
+      {% for error in bieu_mau.non_field_errors %}
+        <div class="leave-error-banner">{{ error }}</div>
+      {% endfor %}
+
+      <div class="leave-form-grid">
+        {% for field in bieu_mau %}
+          <div class="leave-field {% if field.name != 'ngay_bat_dau' and field.name != 'ngay_ket_thuc' %}leave-field-wide{% endif %}">
+            {% if field.name == 'tep_dinh_kem' %}
+              <div class="leave-field-label">Tệp minh chứng <span>(không bắt buộc)</span></div>
+              <label class="leave-upload">
+                <span class="leave-upload-icon" aria-hidden="true">↑</span>
+                <span><b>Chọn ảnh hoặc tệp PDF</b><small>JPG, PNG, WEBP, GIF hoặc PDF · tối đa 5 MB</small></span>
+                {{ field }}
+              </label>
+            {% else %}
+              <label>{{ field.label }}{% if field.field.required %} <i>*</i>{% endif %}
+                {{ field }}
+              </label>
+            {% endif %}
+
+            {% if field.name == 'ly_do' %}
+              <small class="leave-help">Mô tả ngắn gọn lý do xin nghỉ để quản lý xem xét.</small>
+            {% endif %}
+            {% for error in field.errors %}
+              <small class="leave-field-error">{{ error }}</small>
+            {% endfor %}
+          </div>
+
+          {% if field.name == 'loai_nghi' %}
+            <div class="leave-field leave-field-wide">
+              <small class="leave-help">Số ngày nghỉ sẽ được tính khi bạn gửi đơn.</small>
+            </div>
+            <div class="leave-field leave-field-wide">
+              <label for="leave-annual-balance">Quỹ phép còn lại năm {{ nam_phep }}</label>
+              <input id="leave-annual-balance" class="leave-input leave-calculated-value" type="text" value="{{ so_ngay_phep_con_lai }} ngày" readonly>
+              <small class="leave-help">Đơn nghỉ theo quỹ phép đang chờ duyệt cũng được giữ chỗ trong quỹ phép.</small>
+            </div>
+          {% endif %}
+        {% endfor %}
+      </div>
+
+      <div class="leave-form-footer">
+        <span>Đơn của bạn sẽ chuyển sang trạng thái <b>Đang chờ</b> sau khi gửi.</span>
+        <button class="leave-button primary" type="submit">Gửi đơn <span aria-hidden="true">→</span></button>
+      </div>
+    </form>
+  </section>
+{% endif %}
