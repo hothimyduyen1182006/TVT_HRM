@@ -1,6 +1,28 @@
 {% extends 'base.html' %}
 {% load static %}
-{% block extra_head %}<link rel="stylesheet" href="{% static 'bang_cong/css/bang_cong.css' %}?v=20261116-app-structure">{% endblock %}
+{% block extra_head %}
+<link rel="stylesheet" href="{% static 'bang_cong/css/bang_cong.css' %}?v=20261116-app-structure">
+<style>
+  .at-select-all {
+    display: inline-grid;
+    place-items: center;
+    width: 15px;
+    height: 15px;
+    vertical-align: middle;
+    border: 1px solid #767676;
+    border-radius: 3px;
+    background: white;
+    color: #142f55;
+    font-size: 12px;
+    line-height: 1;
+    text-decoration: none;
+  }
+  .at-select-all:focus-visible {
+    outline: 2px solid white;
+    outline-offset: 3px;
+  }
+</style>
+{% endblock %}
 {% block record_scope %}{% endblock %}
 {% block title %}Bảng công tổng hợp · TVT{% endblock %}
 {% block content %}<div class="attendance-shell">
@@ -20,10 +42,20 @@
  {% if form.errors %}<div class="at-errors w-100" role="alert">{{ form.errors }}</div>{% endif %}
 </form>
 {% if form.ngay_cham_cong.value %}<div class="at-notice">Danh sách nhân viên lọc theo chấm công ngày {{ form.ngay_cham_cong.value }}. Các cột tổng công vẫn là số liệu của tháng. <a href="{% url 'bang_cong:danh-sach' %}{% if month_query %}?{{ month_query }}{% endif %}">Bỏ lọc theo ngày</a></div>{% endif %}
-<div class="at-table-wrap"><table class="at-table"><thead><tr>{% if can_chot %}<th scope="col"><input type="checkbox" id="chot-chon-tat-ca" aria-label="Chọn tất cả nhân viên đủ điều kiện trong danh sách" disabled></th>{% endif %}<th>Họ tên</th><th>Phòng ban</th><th>Số công chuẩn</th><th>Tổng công</th><th>Đi trễ</th><th>Trạng thái</th><th>Tác vụ</th></tr></thead><tbody>
+<div class="at-table-wrap"><table class="at-table"><thead><tr>
+{% if can_chot %}
+ <th scope="col">
+  {% if chon_tat_ca %}
+   <a class="at-select-all" href="?{{ bo_chon_query }}" aria-label="Bỏ chọn tất cả" title="Bỏ chọn tất cả"><span aria-hidden="true">✓</span></a>
+  {% else %}
+   <a class="at-select-all" href="?{{ chon_tat_ca_query }}" aria-label="Chọn tất cả" title="Chọn tất cả"></a>
+  {% endif %}
+ </th>
+{% endif %}
+<th>Họ tên</th><th>Phòng ban</th><th>Số công chuẩn</th><th>Tổng công</th><th>Đi trễ</th><th>Trạng thái</th><th>Tác vụ</th></tr></thead><tbody>
 {% for row in rows %}
 <tr>
- {% if can_chot %}<td>{% if row.co_the_chot %}<input type="checkbox" form="chot-nhan-vien" name="nhan_vien" value="{{ row.nhan_vien.pk }}" aria-label="Chọn {{ row.nhan_vien.ho_va_ten }} để chốt">{% endif %}</td>{% endif %}
+ {% if can_chot %}<td>{% if row.co_the_chot %}<input type="checkbox" form="chot-nhan-vien" name="nhan_vien" value="{{ row.nhan_vien.pk }}" aria-label="Chọn {{ row.nhan_vien.ho_va_ten }} để chốt"{% if chon_tat_ca %} checked{% endif %}>{% endif %}</td>{% endif %}
  <td class="name">{{ row.nhan_vien.ho_va_ten }}<span class="code">{{ row.nhan_vien.ma_ho_so }}</span></td>
  <td><span class="at-pill department">{{ row.nhan_vien.phong_ban.ten_phong_ban }}</span></td>
  <td class="at-muted">{{ row.cong_chuan|default:'—' }}</td>
@@ -41,28 +73,5 @@
   <button class="at-button" type="submit">Chốt nhân viên đã chọn</button>
  </form>
 </div>
-<script>
-  (() => {
-    const selectAll = document.getElementById('chot-chon-tat-ca');
-    const employeeCheckboxes = Array.from(
-      document.querySelectorAll('input[type="checkbox"][form="chot-nhan-vien"][name="nhan_vien"]')
-    );
-    const updateSelectAll = () => {
-      const selectedCount = employeeCheckboxes.filter(checkbox => checkbox.checked).length;
-      selectAll.disabled = employeeCheckboxes.length === 0;
-      selectAll.checked = selectedCount > 0 && selectedCount === employeeCheckboxes.length;
-      selectAll.indeterminate = selectedCount > 0 && selectedCount < employeeCheckboxes.length;
-    };
-    selectAll.addEventListener('change', () => {
-      employeeCheckboxes.forEach(checkbox => {
-        checkbox.checked = selectAll.checked;
-      });
-      updateSelectAll();
-    });
-    employeeCheckboxes.forEach(checkbox => checkbox.addEventListener('change', updateSelectAll));
-    window.addEventListener('pageshow', updateSelectAll);
-    updateSelectAll();
-  })();
-</script>
 {% else %}<div class="at-footer"><span class="at-muted">{{ rows|length }} nhân viên</span></div>{% endif %}
 </div>{% endblock %}

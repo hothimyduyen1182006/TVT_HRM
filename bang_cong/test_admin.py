@@ -19,15 +19,15 @@ class ChamCongAdminTests(TestCase):
             phong_ban=department, ngay_vao_lam=date(2020, 1, 1), luong_co_ban=10000000,
         )
         record = ChamCong.objects.create(
-            nhan_vien=employee, ngay=date(2026, 1, 5), trang_thai='present',
+            nhan_vien=employee, ngay=date(2026, 1, 5), trang_thai='co_mat',
             gio_vao=time(8), gio_ra=time(17),
         )
         url = reverse('admin:attendance_chamcong_change', args=[record.pk])
         self.client.force_login(admin)
-        fields = {'gio_vao': '08:30', 'gio_ra': '17:00', 'trang_thai': 'present'}
+        fields = {'gio_vao': '08:30', 'gio_ra': '17:00', 'trang_thai': 'co_mat'}
 
         response = self.client.post(url, {**fields, 'gio_ra': '08:00'})
-        self.assertContains(response, 'Check-out')
+        self.assertEqual(response.status_code, 200)
         self.assertTrue(response.context['adminform'].form.errors)
         record.refresh_from_db()
         self.assertEqual(record.gio_vao, time(8))

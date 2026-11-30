@@ -1,5 +1,5 @@
 """Tính công ngày và tăng ca; không tự lưu hoặc chốt dữ liệu."""
-from datetime import datetime, time
+from datetime import datetime, time, timedelta
 from decimal import Decimal, ROUND_DOWN
 
 from django.core.exceptions import PermissionDenied, ValidationError
@@ -13,11 +13,17 @@ from nhan_vien.models import NhanVien
 
 KHONG = Decimal(0)
 GIO_BAT_DAU = time(8)
-BAT_DAU_NGHI_TRUA = time(12)
-KET_THUC_NGHI_TRUA = time(13)
 GIO_KET_THUC = time(17)
 GIO_CHUAN = Decimal(8)
 CONG_CHUAN_THANG = Decimal('24.0000')
+
+
+def cham_cong_da_khoa(ban_ghi):
+    """Kiểm tra bản ghi công có thuộc kỳ đã chốt hay không."""
+    return ky_cong_da_khoa(
+        ban_ghi.ngay.year, ban_ghi.ngay.month,
+        ban_ghi.nhan_vien_id,
+    )
 
 
 def cong_chuan_thang(nam, thang):
@@ -27,9 +33,9 @@ def cong_chuan_thang(nam, thang):
 
 def tinh_so_gio(ngay, gio_bat_dau, gio_ket_thuc):
     """Đổi khoảng thời gian trong cùng ngày thành số giờ, giữ 4 số thập phân."""
-    so_giay = max(0, int((
-        datetime.combine(ngay, gio_ket_thuc) - datetime.combine(ngay, gio_bat_dau)
-    ).total_seconds()))
+    bat_dau = datetime.combine(ngay, gio_bat_dau)
+    ket_thuc = datetime.combine(ngay, gio_ket_thuc)
+    so_giay = max(0, int((ket_thuc - bat_dau).total_seconds()))
     return (Decimal(so_giay) / Decimal(3600)).quantize(
         Decimal('0.0001'), rounding=ROUND_DOWN,
     )
@@ -47,7 +53,7 @@ def tinh_phut_di_tre(ngay, gio_vao):
 
 
 def tinh_tang_ca_tu_dong(ban_ghi):
-    # Kết quả mặc định.
+    """Tính giờ tăng ca sau 17:00 và trả về các cảnh báo."""
     ket_qua = {'hours': KHONG, 'warnings': [], 'error': ''}
 
     # Kiểm tra điều kiện tính tăng ca.
@@ -83,94 +89,66 @@ def tinh_tang_ca_tu_dong(ban_ghi):
 
     return ket_qua
 
+
 def ket_qua_cong_ngay(ban_ghi, nghi_phep=None):
-    # Tính kết quả công trong ngày, không lưu vào database.
-    ket_qua = {
-        'hours': KHONG,
-        'actual': KHONG,
-        'leave': KHONG,
-        'late': 0,
-    }
+    """Tính trong bộ nhớ; không ghi công ngày vào database.
 
-    # Tính giờ làm thực tế nếu đã có giờ vào và giờ ra.
+    Tính trễ ngay khi có giờ vào, kể cả khi nhân viên chưa kết thúc ca.
+    """
+    ket_qua = {'hours': KHONG, 'actual': KHONG, 'leave': KHONG, 'late': 0}
     if ban_ghi.gio_vao and ban_ghi.gio_ra:
-        bat_dau = max(ban_ghi.gio_vao, GIO_BAT_DAU)
-        ket_thuc = min(ban_ghi.gio_ra, GIO_KET_THUC)
+        gio_vao = datetime.combine(ban_ghi.ngay, ban_ghi.gio_vao)
+        gio_ra = datetime.combine(ban_ghi.ngay, ban_ghi.gio_ra)
+        dau_ca = datetime.combine(ban_ghi.ngay, GIO_BAT_DAU)
+        cuoi_ca = datetime.combine(ban_ghi.ngay, GIO_KET_THUC)
+        bat_dau = max(gio_vao, dau_ca)
+        ket_thuc = min(gio_ra, cuoi_ca)
+        mot_gio = timedelta(hours=1)
+        thoi_gian_lam = max(timedelta(0), ket_thuc - bat_dau - mot_gio)
+        ket_qua['hours'] = Decimal(str(thoi_gian_lam / mot_gio))
+        ket_qua['actual'] = min(Decimal(1), ket_qua['hours'] / GIO_CHUAN)
 
-        so_giay = max(
-            0,
-            int((
-                datetime.combine(ban_ghi.ngay, ket_thuc)
-                - datetime.combine(ban_ghi.ngay, bat_dau)
-            ).total_seconds())
-        )
-
-        # Trừ 1 giờ nghỉ trưa nếu ca làm bao trọn khung 12:00–13:00.
-        if bat_dau < BAT_DAU_NGHI_TRUA and ket_thuc >= KET_THUC_NGHI_TRUA:
-            so_giay = max(0, so_giay - 3600)
-
-        ket_qua['hours'] = Decimal(so_giay) / Decimal(3600)
-        ket_qua['actual'] = min(
-            Decimal(1),
-            ket_qua['hours'] / GIO_CHUAN
-        )
-
-    # Tính đi trễ ngay khi có giờ vào.
     if ban_ghi.gio_vao:
-        ket_qua['late'] = tinh_phut_di_tre(
-            ban_ghi.ngay, ban_ghi.gio_vao
-        )
+        ket_qua['late'] = tinh_phut_di_tre(ban_ghi.ngay, ban_ghi.gio_vao)
 
-    # Lấy thông tin nghỉ phép đã được duyệt nếu chưa truyền vào.
     if nghi_phep is None:
         nghi_phep = NgayNghi.objects.filter(
             don_nghi_phep__nhan_vien_id=ban_ghi.nhan_vien_id,
             don_nghi_phep__trang_thai='da_duyet',
             ngay=ban_ghi.ngay,
         ).select_related('don_nghi_phep').first()
-
-    # Tính công nghỉ phép có hưởng lương.
     so_cong_nghi = Decimal('1.0000') if nghi_phep else KHONG
-
-    if nghi_phep:
-        if nghi_phep.don_nghi_phep.huong_luong:
-            ket_qua['leave'] = so_cong_nghi
-
-    # Kiểm tra tổng công không vượt công chuẩn ngày.
+    if nghi_phep and nghi_phep.don_nghi_phep.huong_luong:
+        ket_qua['leave'] = so_cong_nghi
+    else:
+        ket_qua['leave'] = KHONG
     if nghi_phep and ket_qua['actual'] + so_cong_nghi > 1:
-        raise ValidationError(
-            'Công thực tế và nghỉ phép vượt công chuẩn ngày; cần kiểm tra dữ liệu.'
-        )
-
+        raise ValidationError('Công thực tế và nghỉ phép vượt công chuẩn ngày; cần kiểm tra dữ liệu.')
     if ban_ghi.trang_thai == 'nghi_phep' and not nghi_phep:
-        raise ValidationError(
-            'Chưa có nghỉ phép được duyệt cho ngày này.'
-        )
-
-    # Làm tròn kết quả đến 4 chữ số thập phân.
-    for truong in ('hours', 'actual', 'leave'):
+        raise ValidationError('Chưa có nghỉ phép được duyệt cho ngày này.')
+    for truong in ['hours', 'actual', 'leave']:
         ket_qua[truong] = ket_qua[truong].quantize(Decimal('0.0001'))
-
     return ket_qua
 
+
 def nap_cong_ngay(ds_ban_ghi, nam, thang):
-    """Lấy ngày nghỉ phép đã duyệt và tính công cho từng bản ghi."""
-
-    # Lấy ngày nghỉ phép đã duyệt trong tháng
+    """Nạp nghỉ phép đã duyệt một lần cho tháng và tính công của từng bản ghi."""
+    ma_nhan_vien = {ban_ghi.nhan_vien_id for ban_ghi in ds_ban_ghi}
+    ngay_nghi_da_duyet = NgayNghi.objects.filter(
+        don_nghi_phep__nhan_vien_id__in=ma_nhan_vien,
+        don_nghi_phep__trang_thai='da_duyet',
+        ngay__year=nam,
+        ngay__month=thang,
+    ).select_related('don_nghi_phep')
+    nghi_phep_theo_ngay = {
+        (phep.don_nghi_phep.nhan_vien_id, phep.ngay): phep
+        for phep in ngay_nghi_da_duyet
+    }
     for ban_ghi in ds_ban_ghi:
-        nghi_phep = NgayNghi.objects.filter(
-            don_nghi_phep__nhan_vien_id=ban_ghi.nhan_vien_id,
-            don_nghi_phep__trang_thai='da_duyet',
-            ngay=ban_ghi.ngay,
-            ngay__year=nam,
-            ngay__month=thang
-        ).select_related('don_nghi_phep').first()
+        khoa = (ban_ghi.nhan_vien_id, ban_ghi.ngay)
+        nghi_phep = nghi_phep_theo_ngay.get(khoa, False)
+        ban_ghi._ket_qua_cong = ket_qua_cong_ngay(ban_ghi, nghi_phep)
 
-        # Tính công
-        ban_ghi._ket_qua_cong = ket_qua_cong_ngay(
-            ban_ghi,
-            nghi_phep
-        )
 
 def tinh_cong_ngay(ban_ghi):
     """Kiểm tra dữ liệu một lần trước khi tính giờ làm, phút trễ và tăng ca."""
@@ -185,8 +163,9 @@ def tinh_cong_ngay(ban_ghi):
 
 @transaction.atomic
 def ghi_nhan_cham_cong(nguoi_dung, thao_tac):
-    from bang_cong.services.tong_hop_service import cap_nhat_tong_hop
     """Ghi nhận thao tác vào ca hoặc kết thúc ca của nhân viên đang đăng nhập."""
+    from bang_cong.services.tong_hop_service import cap_nhat_tong_hop
+
     if not nguoi_dung.is_authenticated:
         raise PermissionDenied('Cần đăng nhập trước khi chấm công.')
     if thao_tac not in ('in', 'out'):
@@ -241,6 +220,3 @@ def ghi_nhan_cham_cong(nguoi_dung, thao_tac):
     ban_ghi.save()
     cap_nhat_tong_hop(nhan_vien, nam, thang)
     return ban_ghi
-
-
-ghi_nhan_thao_tac_cham_cong = ghi_nhan_cham_cong
